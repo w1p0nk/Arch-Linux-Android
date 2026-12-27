@@ -345,6 +345,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify multiple concurrent background jobs and their termination; [ ] test interactive terminal applications.
 - [x] Verify noncanonical single-character input through PTY termios settings, without waiting for Enter and without terminal echo.
 - [x] Verify an ANSI/VT-style Up Arrow escape sequence (`ESC [ A`) reaches the child process intact through the PTY.
+- [x] Verify an ANSI/VT-style Down Arrow escape sequence (`ESC [ B`) reaches the child process intact through the PTY.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -580,3 +581,21 @@ PTY_ESCAPE_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received the three-byte Up Arrow escape sequence in the expected order and identified it correctly. The `^[[A` visible in the captured output is consistent with the PTY echoing the bytes before the child had applied its ECHO-disabled terminal settings; the child-side comparison and success marker establish that the input bytes were received.
 
 **Limitations:** this verifies one Up Arrow sequence only. It does not test other arrow keys, Home/End, function keys, alternate terminal modes, escape-sequence timeout/parsing logic, a terminal emulator's key mapping, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### PTY Down Arrow escape sequence (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. The child disabled canonical input and ECHO, then read exactly three bytes from its terminal input. The parent wrote the Down Arrow sequence as the byte array `0x1b, '[', 'B'` (ESC followed by left bracket and capital B). The child compared all three bytes and emitted a success marker only if they matched.
+
+Observed output:
+
+```text
+ESCAPE_OUTPUT:
+^[[BARROW_DOWN_OK
+
+PTY_ARROW_DOWN_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received the three-byte Down Arrow escape sequence in the expected order and identified it correctly.
+
+**Limitations:** this verifies the Down Arrow sequence only. It does not test other arrow keys, Home/End, function keys, escape-sequence parsing timeouts, a terminal emulator's key mapping, interactive terminal applications, or standalone APK operation without Termux.
