@@ -351,6 +351,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify a Home key escape sequence (`ESC [ H`) reaches the child process intact through the PTY.
 - [x] Verify an End key escape sequence (`ESC [ F`) reaches the child process intact through the PTY.
 - [x] Verify a Backspace/DEL byte (`0x7f`) reaches the child process intact through the PTY.
+- [x] Verify the Delete key escape sequence (`ESC [ 3 ~`) reaches the child process intact through the PTY.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -694,3 +695,21 @@ PTY_BACKSPACE_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received byte `0x7f` intact through the PTY after entering noncanonical, no-echo input mode. Waiting for `CHILD_READY` before sending the byte avoids the startup timing race in the initial test harness.
 
 **Limitations:** this verifies delivery of the DEL byte only. It does not verify visual character erasure, shell line editing behavior, alternate Backspace encodings such as `0x08`, an Android keyboard or terminal emulator's Backspace mapping, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### PTY Delete key escape sequence (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. The child configured noncanonical input with ECHO disabled, then printed `CHILD_READY` after the terminal was ready to receive input. The parent waited for that marker before writing the Delete key sequence (`ESC [ 3 ~`) to the PTY master. The child compared the received bytes and printed a success marker only when the sequence matched.
+
+Observed output:
+
+```text
+DELETE_OUTPUT:
+CHILD_READY
+DELETE_KEY_OK
+PTY_DELETE_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received the tested Delete key escape sequence (`ESC [ 3 ~`) intact through the PTY.
+
+**Limitations:** this verifies delivery of this escape sequence only. It does not verify an Android keyboard or terminal emulator's Delete mapping, actual deletion behavior in a terminal editor, alternate Delete encodings, interactive terminal applications, or standalone APK operation without Termux.
