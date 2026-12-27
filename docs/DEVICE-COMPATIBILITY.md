@@ -355,6 +355,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify the Tab key byte (`0x09`) reaches the child process intact through the PTY.
 - [x] Verify the Escape key byte (`0x1b`) reaches the child process intact through the PTY.
 - [x] Verify the Ctrl+A byte (`0x01`) reaches the child process intact through the PTY.
+- [x] Verify the Ctrl+C byte (`0x03`) reaches the child process intact through the PTY with `ISIG` disabled.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -716,6 +717,21 @@ PTY_DELETE_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received the tested Delete key escape sequence (`ESC [ 3 ~`) intact through the PTY.
 
 **Limitations:** this verifies delivery of this escape sequence only. It does not verify an Android keyboard or terminal emulator's Delete mapping, actual deletion behavior in a terminal editor, alternate Delete encodings, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### PTY Ctrl+C control byte with ISIG disabled (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. In the child, the test configured noncanonical input, disabled ECHO and ISIG, set `VMIN=1` and `VTIME=0`, and printed `CHILD_READY` after applying the terminal settings. Disabling ISIG is important here: it makes the Ctrl+C byte an ordinary input byte rather than having the terminal line discipline generate SIGINT. The parent waited for readiness, then wrote byte `0x03` to the PTY master. The child compared the received byte and emitted a success marker only when it matched.
+
+Observed output:
+
+```text
+PTY_CTRL_C_BYTE_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, with ISIG disabled, the child received byte `0x03` through the PTY and the test harness completed successfully. This is a byte-delivery test, separate from the earlier test in which Ctrl+C generated SIGINT for a foreground process.
+
+**Limitations:** this verifies delivery of the Ctrl+C byte with ISIG disabled only. It does not verify Android keyboard mapping, shell line-editing shortcuts, behavior with ISIG enabled, interactive terminal applications, or standalone APK operation without Termux.
 
 
 ### PTY Ctrl+A input (2026-12-27)
