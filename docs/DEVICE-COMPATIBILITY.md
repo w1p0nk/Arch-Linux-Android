@@ -369,6 +369,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify the Ctrl+P byte (`0x10`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
 - [x] Verify the Ctrl+R byte (`0x12`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
 - [x] Verify the Ctrl+T byte (`0x14`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
+- [x] Verify the Ctrl+Y byte (`0x19`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -985,3 +986,18 @@ PTY_CTRL_T_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received byte `0x14` through the PTY and the test harness completed successfully.
 
 **Limitations:** this verifies delivery of the Ctrl+T byte with ISIG disabled only. It does not verify shell or application shortcut behavior (such as transpose-character behavior in a line editor), Android keyboard mapping, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### PTY Ctrl+Y control byte (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. In the child, the test configured noncanonical input, disabled ECHO and ISIG, set `VMIN=1` and `VTIME=0`, and printed `CHILD_READY` after applying the terminal settings. The parent waited for readiness, then wrote byte `0x19` (Ctrl+Y) to the PTY master. The child compared the received byte and emitted a success marker only when it matched.
+
+Observed output:
+
+```text
+PTY_CTRL_Y_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received byte `0x19` through the PTY and the test harness completed successfully.
+
+**Limitations:** this verifies delivery of the Ctrl+Y byte with ISIG disabled only. It does not verify shell or application shortcut behavior (such as yanking text in a line editor), Android keyboard mapping, interactive terminal applications, or standalone APK operation without Termux.
