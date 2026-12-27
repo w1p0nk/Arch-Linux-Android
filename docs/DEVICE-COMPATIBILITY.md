@@ -314,9 +314,37 @@ FORKPTY_PARENT_OK
 
 **Limitations:** the child ran a one-shot shell command, not an interactive shell session. This does not verify keyboard input, terminal line editing, controlling-terminal/session details beyond forkpty()'s successful use here, job control, terminal resize, or signal delivery. It does not establish standalone APK support.
 
+
+### Interactive shell input and output through forkpty()
+
+A follow-up glibc-linked test used forkpty() to launch Android's /system/bin/sh as a shell attached to a PTY. The child disabled terminal ECHO before executing the shell. The parent waited until the shell prompt appeared, then sent a command that used shell printf with octal escapes to produce the marker INTERACTIVE_INPUT_OK. Because the marker was not present literally in the command text, receiving it provided evidence of shell command execution rather than merely echoed input. The parent read the marker from the PTY master and then sent exit.
+
+Observed output included:
+
+```text
+SHELL_READY
+PARENT_RECEIVED:
+...
+INTERACTIVE_INPUT_OK
+INTERACTIVE_PTY_TEST_FINISHED
+```
+
+**Confirmed:** in this Termux app context, forkpty() launched an interactive /system/bin/sh session; the parent detected the shell prompt, sent a command through the PTY master, and received the command's generated output through the PTY master. This demonstrates basic interactive shell input/output for this test.
+
+**Limitations:** this does not yet verify job control, terminal resize, interactive applications such as editors, comprehensive signal behavior, robust handling of partial I/O or shell termination, or operation from a standalone APK without Termux.
+
+## Updated PTY test checklist
+
+- [x] Allocate a PTY master/slave pair and open the slave from a glibc-linked process.
+- [x] Verify basic bidirectional data transfer between PTY master and slave with ECHO disabled.
+- [x] Verify forkpty() can launch /system/bin/sh and deliver its output to the parent through the PTY master.
+- [x] Verify basic interactive shell prompt detection, command input, command execution, and output capture through forkpty().
+- [ ] Verify job control, terminal resize, comprehensive signal behavior, and interactive terminal applications.
+
 ## PTY test checklist
 
 - [x] Allocate a PTY master/slave pair and open the slave from a glibc-linked process.
 - [x] Verify basic bidirectional data transfer between PTY master and slave with ECHO disabled.
 - [x] Verify forkpty() can launch /system/bin/sh and deliver its output to the parent through the PTY master.
-- [ ] Verify a genuinely interactive shell session, terminal input/output, job control, terminal resize, and signal behavior.
+- [x] Verify basic interactive shell prompt detection, command input, command execution, and output capture through forkpty().
+- [ ] Verify job control, terminal resize, comprehensive signal behavior, and interactive terminal applications.
