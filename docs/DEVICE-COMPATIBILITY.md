@@ -339,7 +339,27 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify basic bidirectional data transfer between PTY master and slave with ECHO disabled.
 - [x] Verify forkpty() can launch /system/bin/sh and deliver its output to the parent through the PTY master.
 - [x] Verify basic interactive shell prompt detection, command input, command execution, and output capture through forkpty().
-- [ ] Verify job control, terminal resize, comprehensive signal behavior, and interactive terminal applications.
+- [x] Verify Ctrl+C interrupts a foreground sleep command and returns the interactive shell to its prompt.
+- [ ] Verify Ctrl+Z/SIGTSTP, broader job control, terminal resize, and interactive terminal applications.
+
+### Ctrl+C / SIGINT through the PTY
+
+A glibc-linked test launched an interactive /system/bin/sh through forkpty(). After detecting the shell prompt, the parent sent the command `sleep 30` through the PTY master, waited briefly, and then wrote the terminal interrupt character Ctrl+C (byte 0x03) to the PTY master. The parent then waited for the shell prompt to return.
+
+Observed output:
+
+```text
+SHELL_READY
+CTRL_C_PROMPT_RETURNED
+PTY_OUTPUT:
+sleep 30
+130|:/data/data/com.termux/files/home $
+PTY_SIGINT_TEST_FINISHED
+```
+
+**Confirmed:** the foreground sleep command was interrupted through the PTY; the shell returned to its prompt; and the displayed status value 130 is consistent with a command terminated by SIGINT (128 + signal number 2).
+
+**Limitations:** this verifies this Ctrl+C foreground-interrupt scenario only. It does not establish full job control, Ctrl+Z/SIGTSTP behavior, process-group edge cases, terminal resize, or comprehensive signal handling. It was tested under Termux, not from a standalone APK.
 
 ## PTY test checklist
 
