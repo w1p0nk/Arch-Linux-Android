@@ -349,6 +349,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify an ANSI/VT-style Left Arrow escape sequence (`ESC [ D`) reaches the child process intact through the PTY.
 - [x] Verify an ANSI/VT-style Right Arrow escape sequence (`ESC [ C`) reaches the child process intact through the PTY.
 - [x] Verify a Home key escape sequence (`ESC [ H`) reaches the child process intact through the PTY.
+- [x] Verify an End key escape sequence (`ESC [ F`) reaches the child process intact through the PTY.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -655,3 +656,21 @@ PTY_HOME_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received the three-byte Home key escape sequence in the expected order and identified it correctly.
 
 **Limitations:** this verifies the tested Home sequence (`ESC [ H`) only. It does not test alternate Home encodings, End, function keys, escape-sequence parsing timeouts, a terminal emulator's key mapping, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### PTY End key escape sequence (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. The child disabled canonical input and ECHO, then read exactly three bytes from its terminal input. The parent wrote the End key sequence as the byte array `0x1b, '[', 'F'` (ESC followed by left bracket and capital F). The child compared all three bytes and emitted a success marker only if they matched.
+
+Observed output:
+
+```text
+END_OUTPUT:
+^[[FEND_KEY_OK
+
+PTY_END_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received the three-byte End key escape sequence in the expected order and identified it correctly.
+
+**Limitations:** this verifies the tested End sequence (`ESC [ F`) only. It does not test alternate End encodings, function keys, escape-sequence parsing timeouts, a terminal emulator's key mapping, interactive terminal applications, or standalone APK operation without Termux.
