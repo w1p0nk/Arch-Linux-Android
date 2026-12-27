@@ -336,6 +336,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 ## Updated PTY test checklist
 
 - [x] Allocate a PTY master/slave pair and open the slave from a glibc-linked process.
+- [x] Verify a combined batch of NUL (`0x00`), Tab/Ctrl+I (`0x09`), and DEL (`0x7f`) bytes reaches the child process intact through the PTY with noncanonical input and terminal input translations/software flow control disabled.
 - [x] Verify a combined batch of ten control bytes (Ctrl+H, Ctrl+J, Ctrl+M, Ctrl+O, Ctrl+Q, Ctrl+S, Ctrl+\\, Ctrl+], Ctrl+^, and Ctrl+_) reaches the child process in order through the PTY with noncanonical input and `ISIG` disabled.
 - [x] Verify basic bidirectional data transfer between PTY master and slave with ECHO disabled.
 - [x] Verify forkpty() can launch /system/bin/sh and deliver its output to the parent through the PTY master.
@@ -1078,3 +1079,22 @@ PTY_CTRL_BATCH_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received all ten tested control bytes in the expected order through the PTY, and the harness completed successfully. The initial failure and subsequent successful run show why PTY input transformations must be accounted for when testing carriage-return and other control bytes.
 
 **Limitations:** this verifies byte delivery for this specific ten-byte batch and terminal configuration only. It does not verify Android keyboard mapping, shell or application shortcut semantics, every possible control byte, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### Combined PTY NUL, Tab/Ctrl+I, and DEL byte batch (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. The child configured noncanonical input, disabled ECHO and ISIG, disabled input translations (`ICRNL`, `INLCR`, and `IGNCR`) and software flow control (`IXON`, `IXOFF`, and `IXANY`), set `VMIN=1` and `VTIME=0`, and signaled readiness. The parent then sent three bytes in sequence; the child checked each byte in order:
+
+- NUL (`0x00`)
+- Tab / Ctrl+I (`0x09`)
+- DEL (`0x7f`)
+
+Observed output:
+
+```text
+PTY_EXTRA_BATCH_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received all three tested bytes in the expected order through the PTY, and the harness completed successfully.
+
+**Limitations:** this verifies byte delivery only. It does not establish the user-interface meaning of Tab/Ctrl+I or DEL/Backspace, shell or application key handling, Android keyboard mapping, interactive terminal applications, or standalone APK operation without Termux.
