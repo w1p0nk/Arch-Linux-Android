@@ -347,6 +347,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify an ANSI/VT-style Up Arrow escape sequence (`ESC [ A`) reaches the child process intact through the PTY.
 - [x] Verify an ANSI/VT-style Down Arrow escape sequence (`ESC [ B`) reaches the child process intact through the PTY.
 - [x] Verify an ANSI/VT-style Left Arrow escape sequence (`ESC [ D`) reaches the child process intact through the PTY.
+- [x] Verify an ANSI/VT-style Right Arrow escape sequence (`ESC [ C`) reaches the child process intact through the PTY.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -617,3 +618,21 @@ PTY_ARROW_LEFT_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received the three-byte Left Arrow escape sequence in the expected order and identified it correctly.
 
 **Limitations:** this verifies the Left Arrow sequence only. It does not test the Right Arrow key, Home/End, function keys, escape-sequence parsing timeouts, a terminal emulator's key mapping, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### PTY Right Arrow escape sequence (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. The child disabled canonical input and ECHO, then read exactly three bytes from its terminal input. The parent wrote the Right Arrow sequence as the byte array `0x1b, '[', 'C'` (ESC followed by left bracket and capital C). The child compared all three bytes and emitted a success marker only if they matched.
+
+Observed output:
+
+```text
+ESCAPE_OUTPUT:
+^[[CARROW_RIGHT_OK
+
+PTY_ARROW_RIGHT_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received the three-byte Right Arrow escape sequence in the expected order and identified it correctly.
+
+**Limitations:** this verifies the Right Arrow sequence only. It does not test Home/End, function keys, escape-sequence parsing timeouts, a terminal emulator's key mapping, interactive terminal applications, or standalone APK operation without Termux.
