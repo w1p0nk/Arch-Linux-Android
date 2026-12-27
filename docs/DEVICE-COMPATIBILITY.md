@@ -368,7 +368,8 @@ PTY_SIGINT_TEST_FINISHED
 - [x] Verify forkpty() can launch /system/bin/sh and deliver its output to the parent through the PTY master.
 - [x] Verify basic interactive shell prompt detection, command input, command execution, and output capture through forkpty().
 - [x] Verify Ctrl+Z/SIGTSTP stops a foreground sleep command and that the shell's `jobs` command reports it as `Stopped`.
-- [ ] Verify `fg`/`bg` job continuation, terminal resize, comprehensive signal behavior, and interactive terminal applications.
+- [x] Verify single-job `bg`/`fg` continuation in interactive mksh after explicitly enabling `set -o monitor`.
+- [ ] Verify terminal resize, comprehensive signal behavior, multiple concurrent jobs, and interactive terminal applications.
 
 
 ### Ctrl+Z / SIGTSTP and stopped-job reporting through the PTY
@@ -394,3 +395,37 @@ PTY_SIGTSTP_TEST_FINISHED
 **Confirmed:** in this Termux app context, Ctrl+Z sent through the PTY caused the foreground `sleep` job to become stopped; the interactive shell returned to its prompt; and `jobs` reported the job as `Stopped`. The test program subsequently completed and printed its finish marker.
 
 **Limitations:** this is a basic foreground-stop and job-table reporting test. It does not yet verify resuming jobs with `fg` or `bg`, multiple concurrent jobs, process-group edge cases, terminal resize, interactive terminal applications, or operation from a standalone APK without Termux.
+
+
+### mksh job control: `bg` and `fg` (2026-12-27)
+
+A direct interactive-shell test was performed in the ordinary Termux shell using Android's `/system/bin/sh` (MirBSD Korn Shell, mksh R59). The shell's monitor option was initially off. Running `set -o monitor` at the interactive prompt changed the reported status to `monitor on`.
+
+The following sequence was then tested:
+
+1. Run `sleep 120` in the foreground and press Ctrl+Z. mksh reported:
+   ```text
+   [1]+  Stopped                    sleep 120
+   ```
+2. Run `bg %1`. mksh reported:
+   ```text
+   [1]+ sleep 120 &
+   ```
+3. Run `jobs` while the process was still active. mksh reported:
+   ```text
+   [1]+  Running                    sleep 120 &
+   ```
+4. Run `fg %1`. The `sleep 120` command returned to the foreground.
+5. Press Ctrl+C. The shell prompt returned:
+   ```text
+   fg %1
+   sleep 120
+   ^C
+   ~ $
+   ```
+
+**Confirmed:** in an interactive mksh R59 session on this Android/Termux device, enabling `set -o monitor` allows a stopped foreground `sleep` job to be resumed in the background with `bg`, observed as `Running` with `jobs`, brought back to the foreground with `fg`, and interrupted with Ctrl+C.
+
+**Important qualification:** monitor mode was explicitly enabled manually before this successful sequence. The earlier forkpty harness tests did not enable monitor mode and showed the job remaining stopped after `bg`. This successful manual test therefore does not yet prove that the current PTY harness or a future standalone app enables monitor mode automatically. A follow-up should explicitly enable monitor mode in the PTY child shell (and verify the result there) before repeating the automated `bg`/`fg` test.
+
+**Limitations:** this verifies one foreground job and the tested `Ctrl+Z → bg → jobs(Running) → fg → Ctrl+C` sequence only. It does not verify multiple simultaneous jobs, terminal resize, interactive terminal applications, all process-group edge cases, or standalone APK behavior.
