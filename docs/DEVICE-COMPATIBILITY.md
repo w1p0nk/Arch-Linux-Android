@@ -42,25 +42,38 @@ Reported output included:
 
 **Important:** these observations came from inside proot. The uid 0 result and the presence of an `su` executable inside that environment do not establish that the Android device itself is rooted. The reported kernel string is also not a verified host-kernel result.
 
-## Host-side checks still required
+## Verified Android-host checks
 
-Run these commands from the ordinary Termux shell, after leaving the Arch/proot session:
+The following commands were run from the ordinary Termux shell (not from Arch/proot):
 
 ```sh
-echo "=== ANDROID HOST ==="
 id
 uname -r
-
-echo "=== ROOT CHECK ==="
 id -u
 command -v su
-
-echo "=== FILESYSTEM PATHS ==="
 ls -ld /data/local/tmp
 ls -ld /data/data/com.termux/files
 ```
 
-Record the complete output and the Android shell context. Do not interpret the existence of a `su` command alone as proof of root access; verify actual host privileges.
+Observed output:
+
+```text
+uid=10487(u0_a487) gid=10487(u0_a487) groups=10487(u0_a487),3003(inet),9997(everybody),20487(u0_a487_cache),50487(all_a487) context=u:r:untrusted_app_27:s0:c231,c257,c512,c768
+4.19.191-g52c8d4a17c63
+10487
+/data/data/com.termux/files/usr/bin/su
+drwxrwx--x. 2 shell shell 3452 Mar 30  2023 /data/local/tmp
+drwxrwx--x. 4 u0_a487 u0_a487 3452 Dec 22 23:02 /data/data/com.termux/files
+```
+
+Interpretation, kept separate from the observations:
+
+- The shell is running under Android application UID 10487, not UID 0.
+- The host kernel reported by Termux is `4.19.191-g52c8d4a17c63`.
+- A `su` executable exists in Termux's private bin directory, but its existence does not prove that it can grant root privileges. Actual elevated execution has not been tested.
+- The listed Termux private directory is owned by the Termux app UID. The command output does not establish broader access to other apps' private data.
+
+**Current root assessment:** root access is not demonstrated; treat the device as non-root for project planning unless a later explicit privilege test proves otherwise.
 
 ## Runtime feasibility tests still required
 
@@ -70,12 +83,13 @@ Record the complete output and the Android shell context. Do not interpret the e
 - [ ] Investigate required syscalls and Android sandbox restrictions.
 - [ ] Investigate pseudo-terminal support for an interactive shell.
 - [ ] Investigate graphics and input only after command-line execution is proven.
+- [ ] If needed, test whether the Termux `su` command can actually obtain elevated privileges; do not infer this from its path alone.
 
 ## Current assessment
 
-**Status: Incomplete — host checks pending.**
+**Status: Host checks completed; no-proot runtime feasibility remains unproven.**
 
-ARM64 is a promising target architecture, but no-proot execution has not yet been demonstrated. The final runtime design must remain undecided until a proof of concept succeeds on this device.
+The device reports an ARM64-compatible environment in the earlier checks, and the actual Android host kernel and app UID have now been observed from Termux. The available evidence does not demonstrate root access or prove that GNU/Linux ARM64 binaries can run directly without proot. The final runtime design must remain undecided until a proof of concept succeeds on this device.
 
 ## Test log
 
