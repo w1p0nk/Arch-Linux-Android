@@ -1162,3 +1162,20 @@ PTY_EDIT_BATCH_TEST_PASSED
 **Confirmed:** all four interactive mksh line-editing checks passed in this Termux app context. The insertion test produced `ABCXDEF`; Delete removed the character at the cursor; Home moved to the start of the command line; and End moved to its end so additional text could be appended. This was one combined test program and one execution.
 
 **Limitations:** this tests simple ASCII command lines and the specific key sequences used by this harness. It does not verify multibyte text editing, every terminal's alternate Home/End/Delete encodings, Android on-screen or hardware keyboard mapping, other shells or terminal applications, or standalone APK operation without Termux.
+
+
+### Interactive mksh history navigation and reverse search (2026-12-28)
+
+A glibc-linked test harness used `forkpty()` to launch Android's `/system/bin/sh` (mksh) interactively. The child disabled terminal ECHO. The test executed commands that append distinct lines (`ONE` and `TWO`) to a marker file, then exercised Ctrl+P, Ctrl+N, and Ctrl+R in a combined sequence. After the shell session ended, the parent opened the marker file and counted the actual lines written; terminal display text was not used as the success criterion.
+
+Observed output:
+
+```text
+ONE marker count: 2 (expected 2)
+TWO marker count: 3 (expected 3)
+PTY_HISTORY_VERIFIED_TEST_PASSED
+```
+
+**Confirmed:** the combined interactive history-navigation/search sequence caused the expected commands to execute and write the expected marker counts in this Termux app context. The test provides evidence of real command execution rather than merely detecting command text in PTY output.
+
+**Limitations:** Ctrl+P, Ctrl+N, and Ctrl+R were exercised in one combined sequence, not as isolated independent tests. The marker counts validate the overall sequence but do not independently attribute each repeated execution to a particular key. This does not verify persistent history across separate shell sessions, history-file configuration, alternate shells, Android keyboard mapping, or standalone APK operation without Termux.
