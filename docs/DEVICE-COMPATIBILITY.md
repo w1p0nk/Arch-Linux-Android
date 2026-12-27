@@ -359,6 +359,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify the Ctrl+D byte (`0x04`) reaches the child process intact through the PTY with noncanonical input enabled.
 - [x] Verify the Ctrl+Z byte (`0x1a`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
 - [x] Verify the Ctrl+L byte (`0x0c`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
+- [x] Verify the Ctrl+U byte (`0x15`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -825,3 +826,18 @@ PTY_CTRL_L_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received byte `0x0c` through the PTY and the test harness completed successfully.
 
 **Limitations:** this verifies delivery of the Ctrl+L byte with ISIG disabled only. It does not verify terminal-screen clearing behavior, shell or application shortcut handling, Android keyboard mapping, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### PTY Ctrl+U control byte (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. In the child, the test configured noncanonical input, disabled ECHO and ISIG, set `VMIN=1` and `VTIME=0`, and printed `CHILD_READY` after applying the terminal settings. The parent waited for readiness, then wrote byte `0x15` (Ctrl+U) to the PTY master. The child compared the received byte and emitted a success marker only when it matched.
+
+Observed output:
+
+```text
+PTY_CTRL_U_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received byte `0x15` through the PTY and the test harness completed successfully.
+
+**Limitations:** this verifies delivery of the Ctrl+U byte with ISIG disabled only. It does not verify terminal line-editing behavior (such as clearing text before the cursor), shell or application shortcut handling, Android keyboard mapping, interactive terminal applications, or standalone APK operation without Termux.
