@@ -8,8 +8,8 @@ This document records the target device and compatibility checks for the standal
 |---|---|---|
 | Android version | Android 14 | User-provided / previously observed |
 | Android SDK | 34 | User-provided / previously observed |
-| ABI | arm64-v8a | Previously observed |
-| CPU architecture | AArch64 | Previously observed inside the current Arch/proot environment |
+| ABI | arm64-v8a | Confirmed on Android host with getprop |
+| CPU architecture | AArch64 | Observed inside proot and in the Android shell script test |
 | SoC | MediaTek MT6877V | Device information |
 | RAM | 8 GB | Device information |
 | Storage capacity | 256 GB | Device information |
@@ -53,32 +53,70 @@ id -u
 command -v su
 ls -ld /data/local/tmp
 ls -ld /data/data/com.termux/files
+getprop ro.product.cpu.abilist
 ```
 
-Observed output:
+Observed output included:
+
+- Android shell UID: `10487` (application UID, not UID 0)
+- Host kernel: `4.19.191-g52c8d4a17c63`
+- `id -u`: `10487`
+- `command -v su`: `/data/data/com.termux/files/usr/bin/su`
+- ABI list: `arm64-v8a,armeabi-v7a,armeabi`
+- `/data/local/tmp`: owned by `shell:shell`, mode `drwxrwx--x`
+- Termux private files directory: owned by the Termux app UID
+
+The user also ran `su -c id`. The observed response was:
 
 ```text
-uid=10487(u0_a487) gid=10487(u0_a487) groups=10487(u0_a487),3003(inet),9997(everybody),20487(u0_a487_cache),50487(all_a487) context=u:r:untrusted_app_27:s0:c231,c257,c512,c768
-4.19.191-g52c8d4a17c63
-10487
-/data/data/com.termux/files/usr/bin/su
-drwxrwx--x. 2 shell shell 3452 Mar 30  2023 /data/local/tmp
-drwxrwx--x. 4 u0_a487 u0_a487 3452 Dec 22 23:02 /data/data/com.termux/files
+No su program found on this device. Termux
+does not supply tools for rooting, see e.g.
+http://www.androidcentral.com/root for
+information about rooting Android.
 ```
 
 Interpretation, kept separate from the observations:
 
 - The shell is running under Android application UID 10487, not UID 0.
-- The host kernel reported by Termux is `4.19.191-g52c8d4a17c63`.
-- A `su` executable exists in Termux's private bin directory, but its existence does not prove that it can grant root privileges.
-- The user ran `su -c id` in Termux. The observed response was: `No su program found on this device. Termux does not supply tools for rooting`.
-- Therefore, no usable root privilege was obtained through this command. Treat the device as non-root for project planning.
+- The host ABI list includes arm64-v8a.
+- A `su` executable exists in Termux's private bin directory, but the `su -c id` test reports that no usable su program is available on the device. Treat the device as non-root for project planning.
 - The listed Termux private directory is owned by the Termux app UID. The command output does not establish broader access to other apps' private data.
+
+## Termux-private shell script execution test
+
+The following script was created in Termux's private home directory, made executable, and run:
+
+```sh
+cat > "$HOME/arch_test.sh" <<'EOF'
+#!/system/bin/sh
+echo "ANDROID_EXECUTION_OK"
+uname -m
+id
+EOF
+
+chmod +x "$HOME/arch_test.sh"
+"$HOME/arch_test.sh"
+```
+
+Observed output:
+
+```text
+ANDROID_EXECUTION_OK
+aarch64
+uid=10487(u0_a487) gid=10487(u0_a487) groups=10487(u0_a487),3003(inet),9997(everybody),20487(u0_a487_cache),50487(all_a487) context=u:r:untrusted_app_27:s0:c231,c257,c512,c768
+```
+
+Conclusion:
+
+- **Confirmed:** Termux can create and execute a shell script from its private home directory using Android's `/system/bin/sh`.
+- **Not tested:** execution of an ELF binary, especially a GNU/Linux ARM64 binary linked against glibc.
+- This test does not demonstrate that Arch Linux binaries can run directly without proot.
 
 ## Runtime feasibility tests still required
 
-- [ ] Verify whether an ordinary Android app can execute a suitable ARM64 Linux binary using a candidate no-proot approach.
-- [ ] Verify basic process creation, output capture, exit status, and termination.
+- [ ] Test execution of a suitable ARM64 ELF binary from Termux-private storage.
+- [ ] Determine whether an ordinary Android app can execute a GNU/Linux ARM64 binary without proot, and identify any ABI/runtime compatibility layer required.
+- [ ] Verify basic process creation, output capture, exit status, and termination for the candidate runtime.
 - [ ] Verify filesystem behavior within app-private storage.
 - [ ] Investigate required syscalls and Android sandbox restrictions.
 - [ ] Investigate pseudo-terminal support for an interactive shell.
@@ -86,9 +124,9 @@ Interpretation, kept separate from the observations:
 
 ## Current assessment
 
-**Status: Android host checks completed; no usable root access demonstrated; no-proot runtime feasibility remains unproven.**
+**Status: Android host identity and ABI confirmed; shell-script execution confirmed; no usable root access demonstrated; GNU/Linux ELF execution without proot remains unproven.**
 
-The device reports an ARM64-compatible environment in the earlier checks, and the actual Android host kernel and app UID have now been observed from Termux. The `su -c id` test did not obtain root privileges. The available evidence does not prove that GNU/Linux ARM64 binaries can run directly without proot. The final runtime design must remain undecided until a proof of concept succeeds on this device.
+The Android host reports the arm64-v8a ABI and aarch64 execution environment. A shell script runs from Termux-private storage, but that is not equivalent to running a GNU/Linux ELF executable. The final runtime design must remain undecided until a suitable binary proof of concept succeeds on this device.
 
 ## Test log
 
