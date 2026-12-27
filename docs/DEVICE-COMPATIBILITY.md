@@ -183,3 +183,68 @@ The device can execute both shell scripts and a native Android ELF binary from T
 ## Test log
 
 Add dated entries below after each test. Include the command, environment (Android host, Termux, or proot), observed output, and conclusion. Separate observations from interpretations.
+
+## Manually extracted glibc 2.44 proof-of-concept tests
+
+**Environment:** ordinary Termux shell on the Android host (not Arch/proot). The glibc package was downloaded and extracted under $HOME/glibc-test; it was not installed system-wide. Test programs were compiled for aarch64-linux-gnu using Termux Clang/LLD, the extracted glibc startup objects and headers, and linked against the extracted libc.so.6. They were launched explicitly through the extracted glibc dynamic loader. Termux sets LD_PRELOAD to libtermux-exec-ld-preload.so, so each successful loader invocation used env -u LD_PRELOAD for that command only.
+
+### Simple glibc program
+
+The test program called printf() and getpid(). Running it through the extracted loader produced:
+
+```text
+GLIBC_EXECUTION_OK
+PID: 22213
+```
+
+**Confirmed:** a small AArch64 GNU/Linux-targeted program linked to the extracted glibc 2.44 runtime can execute on the Android host from Termux-private storage when invoked through that loader with LD_PRELOAD unset.
+
+### Basic identity, kernel, and filesystem calls
+
+A second glibc-linked test called getuid(), uname(), and stat("/data/local/tmp", ...). Observed output:
+
+```text
+GLIBC_FILESYSTEM_TEST
+UID: 10487
+Kernel: 4.19.191-g52c8d4a17c63
+Filesystem access: OK
+```
+
+**Confirmed:** these specific calls succeeded in this test context. The reported UID is the Termux Android application UID. The filesystem test proves access to that specific path, not unrestricted filesystem access.
+
+### Process creation and waiting
+
+A third glibc-linked test called fork(), printed from the child, exited the child, and used waitpid() in the parent. Observed output:
+
+```text
+PROCESS_TEST_START
+CHILD_PROCESS_OK
+PARENT_PROCESS_OK
+```
+
+**Confirmed:** this test successfully created a child process, ran the child branch, and returned to the parent after waitpid().
+
+### Important limits
+
+- These are small proof-of-concept programs, not a complete Arch Linux userspace.
+- They were run from Termux and use files extracted from a Termux glibc package. They do not prove that an independent Android APK can provide the same runtime without depending on Termux.
+- The tests do not establish compatibility with arbitrary Arch packages, all Linux syscalls, namespaces, mounts, networking, services, terminal emulation, or desktop environments.
+- The first attempt to run the loader without clearing Termux's LD_PRELOAD failed while resolving libc.so; clearing LD_PRELOAD for the individual loader command allowed the simple test to run. This is an observed workaround, not a complete diagnosis of every possible loader interaction.
+- The process test required the Termux ARM64 kernel header directory at $PREFIX/include/aarch64-linux-android to compile successfully; this is a build-time header dependency, not evidence that the runtime depends on Android-specific headers.
+
+## Updated runtime feasibility checklist
+
+- [x] Test execution of a suitable native Android ARM64 ELF binary from Termux-private storage.
+- [x] Execute a small AArch64 GNU/Linux-targeted ELF linked against manually extracted glibc 2.44 through its dynamic loader.
+- [x] Test selected identity, kernel-information, and filesystem calls from a glibc-linked program.
+- [x] Test fork() and waitpid() from a glibc-linked program.
+- [ ] Test execve() and launching another glibc-linked executable.
+- [ ] Determine whether an ordinary Android app can execute the chosen GNU/Linux binary within Android sandbox restrictions, without Termux.
+- [ ] Verify filesystem behavior within app-private storage and document Android sandbox boundaries.
+- [ ] Investigate other required syscalls and Android sandbox restrictions.
+- [ ] Investigate pseudo-terminal support for an interactive shell.
+- [ ] Investigate graphics and input only after command-line execution is proven.
+
+## Updated current assessment
+
+**Status: a limited glibc 2.44 ARM64 proof of concept now runs on the Android host from Termux without proot, using the extracted loader and clearing Termux's LD_PRELOAD for the invocation. Selected libc calls, access to one tested filesystem path, fork(), and waitpid() have succeeded. A standalone APK runtime and a complete Arch Linux userspace remain unproven.**
