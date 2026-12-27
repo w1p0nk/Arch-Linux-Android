@@ -109,13 +109,54 @@ uid=10487(u0_a487) gid=10487(u0_a487) groups=10487(u0_a487),3003(inet),9997(ever
 Conclusion:
 
 - **Confirmed:** Termux can create and execute a shell script from its private home directory using Android's `/system/bin/sh`.
-- **Not tested:** execution of an ELF binary, especially a GNU/Linux ARM64 binary linked against glibc.
-- This test does not demonstrate that Arch Linux binaries can run directly without proot.
+- **Not tested by this step:** execution of a native ELF binary or a GNU/Linux ARM64 binary linked against glibc.
+
+## Native Android ELF execution test
+
+A small C program was created and compiled in Termux using the installed Clang compiler:
+
+```c
+#include <stdio.h>
+#include <unistd.h>
+
+int main(void) {
+    printf("ELF_EXECUTION_OK\\n");
+    printf("PID: %d\\n", getpid());
+    return 0;
+}
+```
+
+Compiler identification:
+
+```text
+clang version 21.1.8
+Target: aarch64-unknown-linux-android24
+```
+
+The generated executable was observed at `$HOME/elf_test` with size 6.1 KB and executable permissions. It was then run directly:
+
+```sh
+"$HOME/elf_test"
+```
+
+Observed output:
+
+```text
+ELF_EXECUTION_OK
+PID: 13921
+```
+
+Conclusion:
+
+- **Confirmed:** an ARM64 native Android ELF executable produced by Termux Clang can be launched directly from Termux-private storage on this device.
+- **Confirmed:** the test program executed C runtime output and the `getpid()` system-library call.
+- **Important limitation:** the compiler target is `aarch64-unknown-linux-android24`, not a GNU/Linux Arch target. This test does not establish compatibility with glibc-linked Arch binaries or prove that Arch Linux can run without proot.
 
 ## Runtime feasibility tests still required
 
-- [ ] Test execution of a suitable ARM64 ELF binary from Termux-private storage.
-- [ ] Determine whether an ordinary Android app can execute a GNU/Linux ARM64 binary without proot, and identify any ABI/runtime compatibility layer required.
+- [x] Test execution of a suitable native Android ARM64 ELF binary from Termux-private storage.
+- [ ] Test a GNU/Linux ARM64 ELF binary and determine whether it can run without proot or requires a compatibility layer.
+- [ ] Determine whether an ordinary Android app can execute the chosen GNU/Linux binary within Android sandbox restrictions.
 - [ ] Verify basic process creation, output capture, exit status, and termination for the candidate runtime.
 - [ ] Verify filesystem behavior within app-private storage.
 - [ ] Investigate required syscalls and Android sandbox restrictions.
@@ -124,9 +165,9 @@ Conclusion:
 
 ## Current assessment
 
-**Status: Android host identity and ABI confirmed; shell-script execution confirmed; no usable root access demonstrated; GNU/Linux ELF execution without proot remains unproven.**
+**Status: Android host identity and ARM64 ABI confirmed; shell-script execution confirmed; native Android ARM64 ELF execution confirmed; no usable root access demonstrated; GNU/Linux Arch ELF execution without proot remains unproven.**
 
-The Android host reports the arm64-v8a ABI and aarch64 execution environment. A shell script runs from Termux-private storage, but that is not equivalent to running a GNU/Linux ELF executable. The final runtime design must remain undecided until a suitable binary proof of concept succeeds on this device.
+The device can execute both shell scripts and a native Android ELF binary from Termux-private storage. The native ELF was compiled for Android API 24 and therefore does not prove that a GNU/Linux Arch executable using glibc will run. The final runtime design must remain undecided until a GNU/Linux-targeted binary proof of concept succeeds on this device.
 
 ## Test log
 
