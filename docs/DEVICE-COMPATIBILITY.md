@@ -356,6 +356,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify the Escape key byte (`0x1b`) reaches the child process intact through the PTY.
 - [x] Verify the Ctrl+A byte (`0x01`) reaches the child process intact through the PTY.
 - [x] Verify the Ctrl+C byte (`0x03`) reaches the child process intact through the PTY with `ISIG` disabled.
+- [x] Verify the Ctrl+D byte (`0x04`) reaches the child process intact through the PTY with noncanonical input enabled.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -717,6 +718,21 @@ PTY_DELETE_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received the tested Delete key escape sequence (`ESC [ 3 ~`) intact through the PTY.
 
 **Limitations:** this verifies delivery of this escape sequence only. It does not verify an Android keyboard or terminal emulator's Delete mapping, actual deletion behavior in a terminal editor, alternate Delete encodings, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### PTY Ctrl+D control byte (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. In the child, the test configured noncanonical input, disabled ECHO and ISIG, set `VMIN=1` and `VTIME=0`, and printed `CHILD_READY` after applying the terminal settings. The parent waited for readiness, then wrote byte `0x04` (Ctrl+D) to the PTY master. The child compared the received byte and emitted a success marker only when it matched.
+
+Observed output:
+
+```text
+PTY_CTRL_D_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received byte `0x04` through the PTY and the test harness completed successfully.
+
+**Limitations:** because canonical input was disabled, this verifies delivery of the Ctrl+D byte only. It does not verify canonical-mode EOF behavior, Android keyboard mapping, shell behavior on Ctrl+D, interactive terminal applications, or standalone APK operation without Termux.
 
 
 ### PTY Ctrl+C control byte with ISIG disabled (2026-12-27)
