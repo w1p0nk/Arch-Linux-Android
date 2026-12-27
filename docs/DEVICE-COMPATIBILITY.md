@@ -70,10 +70,10 @@ Interpretation, kept separate from the observations:
 
 - The shell is running under Android application UID 10487, not UID 0.
 - The host kernel reported by Termux is `4.19.191-g52c8d4a17c63`.
-- A `su` executable exists in Termux's private bin directory, but its existence does not prove that it can grant root privileges. Actual elevated execution has not been tested.
+- A `su` executable exists in Termux's private bin directory, but its existence does not prove that it can grant root privileges.
+- The user ran `su -c id` in Termux. The observed response was: `No su program found on this device. Termux does not supply tools for rooting`.
+- Therefore, no usable root privilege was obtained through this command. Treat the device as non-root for project planning.
 - The listed Termux private directory is owned by the Termux app UID. The command output does not establish broader access to other apps' private data.
-
-**Current root assessment:** root access is not demonstrated; treat the device as non-root for project planning unless a later explicit privilege test proves otherwise.
 
 ## Runtime feasibility tests still required
 
@@ -83,13 +83,12 @@ Interpretation, kept separate from the observations:
 - [ ] Investigate required syscalls and Android sandbox restrictions.
 - [ ] Investigate pseudo-terminal support for an interactive shell.
 - [ ] Investigate graphics and input only after command-line execution is proven.
-- [ ] If needed, test whether the Termux `su` command can actually obtain elevated privileges; do not infer this from its path alone.
 
 ## Current assessment
 
-**Status: Host checks completed; no-proot runtime feasibility remains unproven.**
+**Status: Android host checks completed; no usable root access demonstrated; no-proot runtime feasibility remains unproven.**
 
-The device reports an ARM64-compatible environment in the earlier checks, and the actual Android host kernel and app UID have now been observed from Termux. The available evidence does not demonstrate root access or prove that GNU/Linux ARM64 binaries can run directly without proot. The final runtime design must remain undecided until a proof of concept succeeds on this device.
+The device reports an ARM64-compatible environment in the earlier checks, and the actual Android host kernel and app UID have now been observed from Termux. The `su -c id` test did not obtain root privileges. The available evidence does not prove that GNU/Linux ARM64 binaries can run directly without proot. The final runtime design must remain undecided until a proof of concept succeeds on this device.
 
 ## Test log
 
