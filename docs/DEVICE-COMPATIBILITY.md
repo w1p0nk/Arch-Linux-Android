@@ -429,3 +429,40 @@ The following sequence was then tested:
 **Important qualification:** monitor mode was explicitly enabled manually before this successful sequence. The earlier forkpty harness tests did not enable monitor mode and showed the job remaining stopped after `bg`. This successful manual test therefore does not yet prove that the current PTY harness or a future standalone app enables monitor mode automatically. A follow-up should explicitly enable monitor mode in the PTY child shell (and verify the result there) before repeating the automated `bg`/`fg` test.
 
 **Limitations:** this verifies one foreground job and the tested `Ctrl+Z → bg → jobs(Running) → fg → Ctrl+C` sequence only. It does not verify multiple simultaneous jobs, terminal resize, interactive terminal applications, all process-group edge cases, or standalone APK behavior.
+
+
+### Automated PTY job control: `bg`, `fg`, and Ctrl+C (2026-12-27)
+
+A glibc-linked test harness launched Android's `/system/bin/sh -i` using `forkpty()`. The parent disabled terminal ECHO in the child before exec, waited for the interactive prompt, and sent `set -o monitor` followed by a marker command. The shell's options output confirmed `monitor on`.
+
+The harness then ran `sleep 120`, sent Ctrl+Z through the PTY master, and observed the shell prompt return. It issued `bg %1` and ran `ps -o pid,ppid,pgid,stat,args` from the shell. The sleep process was observed with state `T` before `bg` and state `S` after `bg`. The harness then issued `fg %1`, sent Ctrl+C through the PTY master, and waited for the prompt to return.
+
+Observed output from the successful run included:
+
+```text
+SHELL_READY
+MONITOR_ENABLED
+JOB_STOPPED
+...
+6647  6646  6647 T    sleep 120
+...
+bg %1
+[1] \\sleep 120
+...
+6647  6646  6647 S    sleep 120
+...
+BG_CONFIRMED_RUNNING
+...
+fg %1
+\\sleep 120
+...
+130|:/data/data/com.termux/files/home $
+...
+PTY_FG_BG_TEST3_FINISHED
+```
+
+**Confirmed:** in this Termux app context, the glibc-linked `forkpty()` harness successfully launched an interactive mksh shell, enabled monitor mode, stopped a foreground job with Ctrl+Z, resumed it with `bg`, verified the process state changed from stopped (`T`) to sleeping/runnable wait (`S`) using `ps`, returned it to the foreground with `fg`, and interrupted it with Ctrl+C. The shell returned to its prompt and the harness completed.
+
+**Important observation:** during the automated tests, mksh's `jobs` output sometimes continued to display `Stopped` after `bg`, even while `ps` showed the same sleep process in state `S`. A separate direct-shell test did report `Running` after `bg`. Therefore, the automated test uses the process state from `ps` as the evidence that the job resumed; the discrepancy in the job-table display remains unexplained and should not be represented as resolved.
+
+**Limitations:** this covers one `sleep` job and the tested Ctrl+Z → `bg` → `fg` → Ctrl+C sequence. It does not verify multiple concurrent jobs, terminal resize, interactive terminal applications, every process-group edge case, or operation from a standalone APK without Termux.
