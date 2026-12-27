@@ -152,6 +152,17 @@ Conclusion:
 - **Confirmed:** the test program executed C runtime output and the `getpid()` system-library call.
 - **Important limitation:** the compiler target is `aarch64-unknown-linux-android24`, not a GNU/Linux Arch target. This test does not establish compatibility with glibc-linked Arch binaries or prove that Arch Linux can run without proot.
 
+## glibc package repository discovery
+
+The user installed the Termux package `glibc-repo` version `1.0` and ran `pkg update`. The subsequent `pkg search glibc` output confirmed that the configured package index exposes an ARM64 glibc repository. Relevant search results included:
+
+- `glibc` version `2.44`, architecture `aarch64` — GNU C Library.
+- `glibc-runner` version `2.0-3`, architecture `all` — described by the package index as a tool for convenient use of glibc.
+- `gcc-glibc` version `14.2.1-1`, architecture `aarch64` — GNU Compiler Collection.
+- `clang-glibc` version `19.1.3`, architecture `aarch64`.
+
+These are package-index observations only. The glibc runtime, runner, and compiler have **not** been installed or tested in this project. The repository provides a promising way to create a glibc-based proof of concept, but does not by itself establish that arbitrary Arch Linux binaries or a complete Arch userspace can run without proot.
+
 ## Runtime feasibility tests still required
 
 - [x] Test execution of a suitable native Android ARM64 ELF binary from Termux-private storage.
