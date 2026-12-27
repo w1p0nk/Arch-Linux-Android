@@ -238,7 +238,7 @@ PARENT_PROCESS_OK
 - [x] Execute a small AArch64 GNU/Linux-targeted ELF linked against manually extracted glibc 2.44 through its dynamic loader.
 - [x] Test selected identity, kernel-information, and filesystem calls from a glibc-linked program.
 - [x] Test fork() and waitpid() from a glibc-linked program.
-- [ ] Test execve() and launching another glibc-linked executable.
+- [x] Test execve() and launching another glibc-linked executable.
 - [ ] Determine whether an ordinary Android app can execute the chosen GNU/Linux binary within Android sandbox restrictions, without Termux.
 - [ ] Verify filesystem behavior within app-private storage and document Android sandbox boundaries.
 - [ ] Investigate other required syscalls and Android sandbox restrictions.
@@ -247,4 +247,21 @@ PARENT_PROCESS_OK
 
 ## Updated current assessment
 
-**Status: a limited glibc 2.44 ARM64 proof of concept now runs on the Android host from Termux without proot, using the extracted loader and clearing Termux's LD_PRELOAD for the invocation. Selected libc calls, access to one tested filesystem path, fork(), and waitpid() have succeeded. A standalone APK runtime and a complete Arch Linux userspace remain unproven.**
+**Status: a limited glibc 2.44 ARM64 proof of concept now runs on the Android host from Termux without proot, using the extracted loader and clearing Termux's LD_PRELOAD for the invocation. Selected libc calls, access to one tested filesystem path, fork(), waitpid(), and execve() have succeeded. A standalone APK runtime and a complete Arch Linux userspace remain unproven.**
+
+
+### Replacing a process with execve()
+
+A parent glibc-linked program called execve() to replace itself with a separately compiled glibc-linked child executable. Both binaries were launched from Termux-private storage using the extracted glibc 2.44 dynamic loader. The parent invocation used env -u LD_PRELOAD and --library-path pointing to the extracted glibc library directory.
+
+Observed output:
+
+```text
+EXECVE_PARENT_BEFORE
+EXECVE_CHILD_EXECUTION_OK
+CHILD_PID: 25227
+```
+
+**Confirmed:** execve() successfully replaced the parent process image with the child executable in this test context. The child ran and reported its process ID. Together with the earlier fork()/waitpid() test, this confirms these specific basic process operations work for the tested glibc-linked programs under the Termux app UID.
+
+**Limitations:** this is still a narrow Termux-based proof of concept. It does not prove that an independent APK can launch arbitrary GNU/Linux binaries, that all execve() cases or executable formats work, or that a complete Arch Linux userspace can run without Termux/proot.
