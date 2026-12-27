@@ -353,6 +353,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify a Backspace/DEL byte (`0x7f`) reaches the child process intact through the PTY.
 - [x] Verify the Delete key escape sequence (`ESC [ 3 ~`) reaches the child process intact through the PTY.
 - [x] Verify the Tab key byte (`0x09`) reaches the child process intact through the PTY.
+- [x] Verify the Escape key byte (`0x1b`) reaches the child process intact through the PTY.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -714,6 +715,21 @@ PTY_DELETE_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received the tested Delete key escape sequence (`ESC [ 3 ~`) intact through the PTY.
 
 **Limitations:** this verifies delivery of this escape sequence only. It does not verify an Android keyboard or terminal emulator's Delete mapping, actual deletion behavior in a terminal editor, alternate Delete encodings, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### PTY Escape key input (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. The child configured noncanonical input with ECHO disabled, set `VMIN=1` and `VTIME=0`, and printed `CHILD_READY` after applying the terminal settings. The parent waited for readiness, then wrote the Escape byte (`0x1b`) to the PTY master. The child compared the received byte and emitted a success marker only when it matched.
+
+Observed output:
+
+```text
+PTY_ESC_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received the tested Escape byte (`0x1b`) through the PTY and the test harness completed successfully.
+
+**Limitations:** this verifies delivery of the Escape byte only. It does not verify escape-sequence parsing, Escape-key timing behavior, Android keyboard or terminal emulator key mapping, interactive terminal applications, or standalone APK operation without Termux.
 
 
 ### PTY Tab key input (2026-12-27)
