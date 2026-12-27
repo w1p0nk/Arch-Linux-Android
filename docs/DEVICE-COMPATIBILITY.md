@@ -340,7 +340,9 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify forkpty() can launch /system/bin/sh and deliver its output to the parent through the PTY master.
 - [x] Verify basic interactive shell prompt detection, command input, command execution, and output capture through forkpty().
 - [x] Verify Ctrl+C interrupts a foreground sleep command and returns the interactive shell to its prompt.
-- [ ] Verify Ctrl+Z/SIGTSTP, broader job control, terminal resize, and interactive terminal applications.
+- [x] Verify Ctrl+Z/SIGTSTP and single-job `bg`/`fg` job control in the automated PTY harness.
+- [x] Verify PTY terminal resize and SIGWINCH delivery.
+- [ ] Verify multiple concurrent jobs and interactive terminal applications.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -369,7 +371,8 @@ PTY_SIGINT_TEST_FINISHED
 - [x] Verify basic interactive shell prompt detection, command input, command execution, and output capture through forkpty().
 - [x] Verify Ctrl+Z/SIGTSTP stops a foreground sleep command and that the shell's `jobs` command reports it as `Stopped`.
 - [x] Verify single-job `bg`/`fg` continuation in interactive mksh after explicitly enabling `set -o monitor`.
-- [ ] Verify terminal resize, comprehensive signal behavior, multiple concurrent jobs, and interactive terminal applications.
+- [x] Verify terminal resize and SIGWINCH delivery through the PTY.
+- [ ] Verify comprehensive signal behavior, multiple concurrent jobs, and interactive terminal applications.
 
 
 ### Ctrl+Z / SIGTSTP and stopped-job reporting through the PTY
@@ -466,3 +469,24 @@ PTY_FG_BG_TEST3_FINISHED
 **Important observation:** during the automated tests, mksh's `jobs` output sometimes continued to display `Stopped` after `bg`, even while `ps` showed the same sleep process in state `S`. A separate direct-shell test did report `Running` after `bg`. Therefore, the automated test uses the process state from `ps` as the evidence that the job resumed; the discrepancy in the job-table display remains unexplained and should not be represented as resolved.
 
 **Limitations:** this covers one `sleep` job and the tested Ctrl+Z → `bg` → `fg` → Ctrl+C sequence. It does not verify multiple concurrent jobs, terminal resize, interactive terminal applications, every process-group edge case, or operation from a standalone APK without Termux.
+
+
+### PTY terminal resize and SIGWINCH (2026-12-27)
+
+A glibc-linked test program used `forkpty()` to create a PTY with an initial window size of 24 rows by 80 columns. The child installed a `SIGWINCH` handler and read the initial size using `ioctl(TIOCGWINSZ)`. The parent then changed the PTY size through the master descriptor using `ioctl(TIOCSWINSZ)`, setting it to 40 rows by 120 columns. The child waited for the signal and read the updated size.
+
+Observed output:
+
+```text
+CHILD_READY:
+CHILD_INITIAL_SIZE=24x80
+PARENT_RESIZED_TO=40x120
+RESIZE_OUTPUT:
+SIGWINCH_RECEIVED
+CHILD_NEW_SIZE=40x120
+PTY_RESIZE_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the PTY initially reported 24×80; changing the PTY master window size to 40×120 caused the child process to receive `SIGWINCH`; and the child successfully read the updated 40×120 dimensions.
+
+**Limitations:** this verifies the PTY window-size ioctl and signal-delivery path in this small `forkpty()` test. It does not yet verify that a terminal UI automatically tracks Android screen rotations or resizes, that interactive terminal applications redraw correctly, or that the same behavior works from a standalone APK without Termux.
