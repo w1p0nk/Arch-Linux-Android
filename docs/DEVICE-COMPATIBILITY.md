@@ -371,6 +371,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify the Ctrl+T byte (`0x14`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
 - [x] Verify the Ctrl+Y byte (`0x19`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
 - [x] Verify the Ctrl+V byte (`0x16`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
+- [x] Verify the Ctrl+X byte (`0x18`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -1017,3 +1018,18 @@ PTY_CTRL_V_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received byte `0x16` through the PTY and the test harness completed successfully.
 
 **Limitations:** this verifies delivery of the Ctrl+V byte with ISIG disabled only. It does not verify shell or application shortcut behavior (such as literal-next behavior in a line editor), Android keyboard mapping, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### PTY Ctrl+X control byte (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. In the child, the test configured noncanonical input, disabled ECHO and ISIG, set `VMIN=1` and `VTIME=0`, and printed `CHILD_READY` after applying the terminal settings. The parent waited for readiness, then wrote byte `0x18` (Ctrl+X) to the PTY master. The child compared the received byte and emitted a success marker only when it matched.
+
+Observed output:
+
+```text
+PTY_CTRL_X_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received byte `0x18` through the PTY and the test harness completed successfully.
+
+**Limitations:** this verifies delivery of the Ctrl+X byte with ISIG disabled only. It does not verify shell or application shortcut behavior (such as cut operations in a line editor), Android keyboard mapping, interactive terminal applications, or standalone APK operation without Termux.
