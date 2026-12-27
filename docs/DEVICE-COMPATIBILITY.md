@@ -280,11 +280,27 @@ PTY slave: /dev/pts/27
 
 **Confirmed:** the tested process successfully allocated a PTY master, unlocked it, obtained a slave path, and opened the slave device in this Termux app context.
 
-**Limitations:** this test only verifies PTY allocation and opening. It does not yet verify bidirectional data transfer, terminal settings, controlling-terminal/session behavior, signal delivery, or running an interactive shell attached to the PTY. It does not prove standalone APK support.
+**Limitations:** this test verifies PTY allocation and opening only. It does not prove standalone APK support, controlling-terminal/session behavior, signal delivery, or interactive shell operation.
+
+
+### PTY bidirectional data transfer
+
+A follow-up glibc-linked test disabled ECHO on the PTY slave using tcgetattr()/tcsetattr(), then wrote a newline-terminated message from the master and read it from the slave. It subsequently wrote the message from the slave and read it from the master. The test was launched through the extracted glibc 2.44 loader with Termux's LD_PRELOAD unset for that invocation.
+
+Observed output:
+
+```text
+MASTER_TO_SLAVE: PTY_BIDIRECTIONAL_OK
+SLAVE_TO_MASTER: PTY_BIDIRECTIONAL_OK
+```
+
+**Confirmed:** both directions transferred the expected message in this test context. Disabling ECHO avoids mistaking line-discipline echo for a genuine slave-to-master write.
+
+**Limitations:** this is a small blocking-I/O test with a newline-terminated message. It does not verify partial I/O handling, interactive shell operation, terminal resize, controlling-terminal/session setup, job control, or signal delivery. It does not establish standalone APK support.
 
 
 ## PTY test checklist
 
 - [x] Allocate a PTY master/slave pair and open the slave from a glibc-linked process.
-- [ ] Verify bidirectional communication between PTY master and slave.
+- [x] Verify basic bidirectional data transfer between PTY master and slave with ECHO disabled.
 - [ ] Verify interactive shell operation, terminal settings, and controlling-terminal behavior.
