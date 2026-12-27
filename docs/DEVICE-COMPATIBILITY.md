@@ -344,6 +344,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify PTY terminal resize and SIGWINCH delivery.
 - [x] Verify multiple concurrent background jobs and their termination; [ ] test interactive terminal applications.
 - [x] Verify noncanonical single-character input through PTY termios settings, without waiting for Enter and without terminal echo.
+- [x] Verify an ANSI/VT-style Up Arrow escape sequence (`ESC [ A`) reaches the child process intact through the PTY.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -561,3 +562,21 @@ PTY_TERMIOS_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received a single character through the PTY without waiting for a newline/Enter key. The success marker was written by the child after checking the received character. With ECHO disabled, the typed character was not echoed by the PTY line discipline in this test.
 
 **Terminology and limitations:** this test verifies noncanonical single-character input, not a complete POSIX raw mode configuration. Other terminal flags, special-character handling, escape-sequence parsing, keyboard events, terminal applications, and standalone APK operation were not tested.
+
+
+### PTY arrow-key escape sequence (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. The child disabled canonical input and ECHO, then read exactly three bytes from its terminal input. The parent wrote the Up Arrow sequence as the byte array `0x1b, '[', 'A'` (ESC followed by left bracket and capital A). The child compared all three bytes and emitted a success marker only if they matched.
+
+Observed output:
+
+```text
+ESCAPE_OUTPUT:
+^[[AARROW_UP_OK
+
+PTY_ESCAPE_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received the three-byte Up Arrow escape sequence in the expected order and identified it correctly. The `^[[A` visible in the captured output is consistent with the PTY echoing the bytes before the child had applied its ECHO-disabled terminal settings; the child-side comparison and success marker establish that the input bytes were received.
+
+**Limitations:** this verifies one Up Arrow sequence only. It does not test other arrow keys, Home/End, function keys, alternate terminal modes, escape-sequence timeout/parsing logic, a terminal emulator's key mapping, interactive terminal applications, or standalone APK operation without Termux.
