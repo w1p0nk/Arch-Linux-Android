@@ -367,6 +367,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify the Ctrl+F byte (`0x06`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
 - [x] Verify the Ctrl+N byte (`0x0E`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
 - [x] Verify the Ctrl+P byte (`0x10`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
+- [x] Verify the Ctrl+R byte (`0x12`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -953,3 +954,18 @@ PTY_CTRL_P_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received byte `0x10` through the PTY and the test harness completed successfully.
 
 **Limitations:** this verifies delivery of the Ctrl+P byte with ISIG disabled only. It does not verify shell or application shortcut behavior (such as moving to the previous history entry), Android keyboard mapping, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### PTY Ctrl+R control byte (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. In the child, the test configured noncanonical input, disabled ECHO and ISIG, set `VMIN=1` and `VTIME=0`, and printed `CHILD_READY` after applying the terminal settings. The parent waited for readiness, then wrote byte `0x12` (Ctrl+R) to the PTY master. The child compared the received byte and emitted a success marker only when it matched.
+
+Observed output:
+
+```text
+PTY_CTRL_R_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received byte `0x12` through the PTY and the test harness completed successfully.
+
+**Limitations:** this verifies delivery of the Ctrl+R byte with ISIG disabled only. It does not verify reverse-history-search behavior, shell or application shortcut handling, Android keyboard mapping, interactive terminal applications, or standalone APK operation without Termux.
