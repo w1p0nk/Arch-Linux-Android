@@ -343,6 +343,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify Ctrl+Z/SIGTSTP and single-job `bg`/`fg` job control in the automated PTY harness.
 - [x] Verify PTY terminal resize and SIGWINCH delivery.
 - [x] Verify multiple concurrent background jobs and their termination; [ ] test interactive terminal applications.
+- [x] Verify noncanonical single-character input through PTY termios settings, without waiting for Enter and without terminal echo.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -542,3 +543,21 @@ PTY_PIPELINE_TEST_PASSED
 **Confirmed:** in this Termux app context, the interactive shell executed a pipeline connecting `printf` to `wc -l` through the PTY session and produced the expected line count, `3`. The harness detected a separate post-pipeline marker, rather than relying on echoed command input.
 
 **Limitations:** this verifies one simple two-command pipeline and its output. It does not establish behavior for complex pipelines, large data streams, pipeline failures or exit-status policy, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### PTY noncanonical single-character input (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. In the child, the test read the terminal attributes with `tcgetattr()`, disabled canonical input and echo (`ICANON` and `ECHO`), set `VMIN=1` and `VTIME=0`, and then attempted to read one character. The parent wrote the character `x` to the PTY master. The child compared the received character and wrote a success marker only when it matched.
+
+Observed output:
+
+```text
+TERMios_OUTPUT:
+RAW_INPUT_OK
+
+PTY_TERMIOS_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received a single character through the PTY without waiting for a newline/Enter key. The success marker was written by the child after checking the received character. With ECHO disabled, the typed character was not echoed by the PTY line discipline in this test.
+
+**Terminology and limitations:** this test verifies noncanonical single-character input, not a complete POSIX raw mode configuration. Other terminal flags, special-character handling, escape-sequence parsing, keyboard events, terminal applications, and standalone APK operation were not tested.
