@@ -367,4 +367,30 @@ PTY_SIGINT_TEST_FINISHED
 - [x] Verify basic bidirectional data transfer between PTY master and slave with ECHO disabled.
 - [x] Verify forkpty() can launch /system/bin/sh and deliver its output to the parent through the PTY master.
 - [x] Verify basic interactive shell prompt detection, command input, command execution, and output capture through forkpty().
-- [ ] Verify job control, terminal resize, comprehensive signal behavior, and interactive terminal applications.
+- [x] Verify Ctrl+Z/SIGTSTP stops a foreground sleep command and that the shell's `jobs` command reports it as `Stopped`.
+- [ ] Verify `fg`/`bg` job continuation, terminal resize, comprehensive signal behavior, and interactive terminal applications.
+
+
+### Ctrl+Z / SIGTSTP and stopped-job reporting through the PTY
+
+A glibc-linked test launched an interactive `/system/bin/sh` through `forkpty()`. After detecting the shell prompt, the parent sent `sleep 30` through the PTY master, then wrote the terminal suspend character Ctrl+Z (byte 0x1a). The parent observed the shell prompt return and issued `jobs` to inspect the shell's job table. The test then sent cleanup/exit commands so the shell and test program could finish.
+
+Observed output:
+
+```text
+SHELL_READY
+CTRL_Z_PROMPT_RETURNED
+PTY_OUTPUT:
+sleep 30
+[1] + Stopped              sleep 30
+:/data/data/com.termux/files/home $
+JOBS_OUTPUT:
+jobs
+[1] + Stopped              sleep 30
+:/data/data/com.termux/files/home $
+PTY_SIGTSTP_TEST_FINISHED
+```
+
+**Confirmed:** in this Termux app context, Ctrl+Z sent through the PTY caused the foreground `sleep` job to become stopped; the interactive shell returned to its prompt; and `jobs` reported the job as `Stopped`. The test program subsequently completed and printed its finish marker.
+
+**Limitations:** this is a basic foreground-stop and job-table reporting test. It does not yet verify resuming jobs with `fg` or `bg`, multiple concurrent jobs, process-group edge cases, terminal resize, interactive terminal applications, or operation from a standalone APK without Termux.
