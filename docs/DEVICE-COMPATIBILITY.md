@@ -1121,3 +1121,18 @@ PTY_LINE_EDIT_TEST_PASSED
 **Confirmed:** in this Termux app context, the interactive `mksh` line editor processed the tested Backspace byte (`0x7f`) by removing the trailing `X` from the command line, and the corrected command executed with the expected output. This is a functional shell line-editing test, beyond merely verifying that the byte reaches a child process.
 
 **Limitations:** this tests one Backspace encoding and one simple command at the end of the input line. It does not verify cursor movement within a line, deletion of multibyte characters, alternate Backspace encoding (`0x08`), Android keyboard mapping, other shells or terminal applications, or standalone APK operation without Termux.
+
+
+### Interactive shell line editing: Backspace in the middle of a line (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to launch Android's `/system/bin/sh` (mksh) interactively. The parent sent the command text `echo ABCXDEF`, then sent three Left Arrow escape sequences (`ESC [ D`) to move the cursor left three positions, followed by DEL/Backspace (`0x7f`) to delete the `X` immediately before the cursor. The parent then sent Enter and checked the command output.
+
+Observed output:
+
+```text
+PTY_MIDLINE_EDIT_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the interactive `mksh` line editor handled three Left Arrow sequences and Backspace in the middle of the command line; the corrected command executed and produced `ABCDEF`. This extends the previous end-of-line Backspace test to cursor movement and deletion within a line.
+
+**Limitations:** this tests one simple ASCII command, three Left Arrow sequences, and the DEL Backspace encoding. It does not verify Home/End editing, insertion at the cursor, multibyte text editing, alternate Backspace encoding (`0x08`), Android keyboard mapping, other shells or terminal applications, or standalone APK operation without Termux.
