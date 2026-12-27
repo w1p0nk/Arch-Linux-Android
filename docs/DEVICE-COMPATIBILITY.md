@@ -299,8 +299,24 @@ SLAVE_TO_MASTER: PTY_BIDIRECTIONAL_OK
 **Limitations:** this is a small blocking-I/O test with a newline-terminated message. It does not verify partial I/O handling, interactive shell operation, terminal resize, controlling-terminal/session setup, job control, or signal delivery. It does not establish standalone APK support.
 
 
+### forkpty() and child shell output
+
+A glibc-linked test called forkpty() to create a child process attached to a pseudo-terminal. The child executed Android's /system/bin/sh with a command that printed a marker. The parent read the output from the PTY master and then waited for the child with waitpid(). The test was launched through the extracted glibc 2.44 loader with Termux's LD_PRELOAD unset for that invocation.
+
+Observed output:
+
+```text
+PARENT_RECEIVED: FORKPTY_CHILD_SHELL_OK
+FORKPTY_PARENT_OK
+```
+
+**Confirmed:** forkpty() succeeded in this test context; the child successfully executed /system/bin/sh; the parent received the child's output through the PTY master; and waitpid() returned successfully.
+
+**Limitations:** the child ran a one-shot shell command, not an interactive shell session. This does not verify keyboard input, terminal line editing, controlling-terminal/session details beyond forkpty()'s successful use here, job control, terminal resize, or signal delivery. It does not establish standalone APK support.
+
 ## PTY test checklist
 
 - [x] Allocate a PTY master/slave pair and open the slave from a glibc-linked process.
 - [x] Verify basic bidirectional data transfer between PTY master and slave with ECHO disabled.
-- [ ] Verify interactive shell operation, terminal settings, and controlling-terminal behavior.
+- [x] Verify forkpty() can launch /system/bin/sh and deliver its output to the parent through the PTY master.
+- [ ] Verify a genuinely interactive shell session, terminal input/output, job control, terminal resize, and signal behavior.
