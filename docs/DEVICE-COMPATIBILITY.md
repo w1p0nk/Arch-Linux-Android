@@ -357,6 +357,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify the Ctrl+A byte (`0x01`) reaches the child process intact through the PTY.
 - [x] Verify the Ctrl+C byte (`0x03`) reaches the child process intact through the PTY with `ISIG` disabled.
 - [x] Verify the Ctrl+D byte (`0x04`) reaches the child process intact through the PTY with noncanonical input enabled.
+- [x] Verify the Ctrl+Z byte (`0x1a`) reaches the child process intact through the PTY with noncanonical input and `ISIG` disabled.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -718,6 +719,21 @@ PTY_DELETE_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received the tested Delete key escape sequence (`ESC [ 3 ~`) intact through the PTY.
 
 **Limitations:** this verifies delivery of this escape sequence only. It does not verify an Android keyboard or terminal emulator's Delete mapping, actual deletion behavior in a terminal editor, alternate Delete encodings, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### PTY Ctrl+Z control byte (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. In the child, the test configured noncanonical input, disabled ECHO and ISIG, set `VMIN=1` and `VTIME=0`, and printed `CHILD_READY` after applying the terminal settings. The parent waited for readiness, then wrote byte `0x1a` (Ctrl+Z) to the PTY master. The child compared the received byte and emitted a success marker only when it matched.
+
+Observed output:
+
+```text
+PTY_CTRL_Z_BYTE_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received byte `0x1a` through the PTY and the test harness completed successfully. This is a byte-delivery test, separate from the earlier Ctrl+Z/SIGTSTP job-control test.
+
+**Limitations:** this verifies delivery of the Ctrl+Z byte with ISIG disabled only. It does not verify Android keyboard mapping, shell job-control behavior from this byte in other terminal modes, interactive terminal applications, or standalone APK operation without Termux.
 
 
 ### PTY Ctrl+D control byte (2026-12-27)
