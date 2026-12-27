@@ -1098,3 +1098,26 @@ PTY_EXTRA_BATCH_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received all three tested bytes in the expected order through the PTY, and the harness completed successfully.
 
 **Limitations:** this verifies byte delivery only. It does not establish the user-interface meaning of Tab/Ctrl+I or DEL/Backspace, shell or application key handling, Android keyboard mapping, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### Interactive shell line editing: Backspace (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to launch Android's `/system/bin/sh` (mksh) interactively. The parent sent the command text `echo DIAG_OKX`, then sent the DEL/Backspace byte (`0x7f`) before sending Enter. A diagnostic run captured the PTY output and showed the line discipline/line editor emitted the erase sequence (`0x08 0x20 0x08`) after the trailing `X`, followed by execution of the corrected command.
+
+Observed diagnostic text:
+
+```text
+:/data/data/com.termux/files/home $ echo DIAG_OK
+DIAG_OK
+:/data/data/com.termux/files/home $
+```
+
+The corrected automated harness then produced:
+
+```text
+PTY_LINE_EDIT_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the interactive `mksh` line editor processed the tested Backspace byte (`0x7f`) by removing the trailing `X` from the command line, and the corrected command executed with the expected output. This is a functional shell line-editing test, beyond merely verifying that the byte reaches a child process.
+
+**Limitations:** this tests one Backspace encoding and one simple command at the end of the input line. It does not verify cursor movement within a line, deletion of multibyte characters, alternate Backspace encoding (`0x08`), Android keyboard mapping, other shells or terminal applications, or standalone APK operation without Termux.
