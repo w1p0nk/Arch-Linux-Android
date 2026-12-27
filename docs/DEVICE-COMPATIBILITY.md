@@ -265,3 +265,26 @@ CHILD_PID: 25227
 **Confirmed:** execve() successfully replaced the parent process image with the child executable in this test context. The child ran and reported its process ID. Together with the earlier fork()/waitpid() test, this confirms these specific basic process operations work for the tested glibc-linked programs under the Termux app UID.
 
 **Limitations:** this is still a narrow Termux-based proof of concept. It does not prove that an independent APK can launch arbitrary GNU/Linux binaries, that all execve() cases or executable formats work, or that a complete Arch Linux userspace can run without Termux/proot.
+
+
+### Pseudo-terminal allocation
+
+A glibc-linked test program used posix_openpt(), grantpt(), unlockpt(), ptsname(), and open() to create a PTY master/slave pair. It was compiled for AArch64 GNU/Linux using the extracted glibc 2.44 headers/runtime and the Termux ARM64 kernel headers, then launched through the extracted glibc loader with Termux's LD_PRELOAD unset for that invocation.
+
+Observed output:
+
+```text
+PTY_ALLOCATION_OK
+PTY slave: /dev/pts/27
+```
+
+**Confirmed:** the tested process successfully allocated a PTY master, unlocked it, obtained a slave path, and opened the slave device in this Termux app context.
+
+**Limitations:** this test only verifies PTY allocation and opening. It does not yet verify bidirectional data transfer, terminal settings, controlling-terminal/session behavior, signal delivery, or running an interactive shell attached to the PTY. It does not prove standalone APK support.
+
+
+## PTY test checklist
+
+- [x] Allocate a PTY master/slave pair and open the slave from a glibc-linked process.
+- [ ] Verify bidirectional communication between PTY master and slave.
+- [ ] Verify interactive shell operation, terminal settings, and controlling-terminal behavior.
