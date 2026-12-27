@@ -350,6 +350,7 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify an ANSI/VT-style Right Arrow escape sequence (`ESC [ C`) reaches the child process intact through the PTY.
 - [x] Verify a Home key escape sequence (`ESC [ H`) reaches the child process intact through the PTY.
 - [x] Verify an End key escape sequence (`ESC [ F`) reaches the child process intact through the PTY.
+- [x] Verify a Backspace/DEL byte (`0x7f`) reaches the child process intact through the PTY.
 
 ### Ctrl+C / SIGINT through the PTY
 
@@ -674,3 +675,22 @@ PTY_END_TEST_PASSED
 **Confirmed:** in this Termux app context, the child received the three-byte End key escape sequence in the expected order and identified it correctly.
 
 **Limitations:** this verifies the tested End sequence (`ESC [ F`) only. It does not test alternate End encodings, function keys, escape-sequence parsing timeouts, a terminal emulator's key mapping, interactive terminal applications, or standalone APK operation without Termux.
+
+
+### PTY Backspace/DEL byte input (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to create a PTY. The child disabled canonical input and ECHO, set `VMIN=1` and `VTIME=0`, and printed `CHILD_READY` only after applying those terminal settings. The parent waited to receive that readiness marker before writing the single byte `0x7f` (DEL) to the PTY master. The child compared the received byte and printed a success marker only when it matched.
+
+Observed output:
+
+```text
+BACKSPACE_OUTPUT:
+CHILD_READY
+BACKSPACE_KEY_OK
+
+PTY_BACKSPACE_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the child received byte `0x7f` intact through the PTY after entering noncanonical, no-echo input mode. Waiting for `CHILD_READY` before sending the byte avoids the startup timing race in the initial test harness.
+
+**Limitations:** this verifies delivery of the DEL byte only. It does not verify visual character erasure, shell line editing behavior, alternate Backspace encodings such as `0x08`, an Android keyboard or terminal emulator's Backspace mapping, interactive terminal applications, or standalone APK operation without Termux.
