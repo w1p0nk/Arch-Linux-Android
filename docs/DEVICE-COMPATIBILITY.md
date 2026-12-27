@@ -353,6 +353,8 @@ INTERACTIVE_PTY_TEST_FINISHED
 - [x] Verify a Home key escape sequence (`ESC [ H`) reaches the child process intact through the PTY.
 - [x] Verify an End key escape sequence (`ESC [ F`) reaches the child process intact through the PTY.
 - [x] Verify a Backspace/DEL byte (`0x7f`) reaches the child process intact through the PTY.
+- [x] Verify interactive mksh line editing with Backspace at end-of-line and in the middle of a command.
+- [x] Verify interactive mksh line editing with character insertion, Delete, Home, and End in a combined PTY test.
 - [x] Verify the Delete key escape sequence (`ESC [ 3 ~`) reaches the child process intact through the PTY.
 - [x] Verify the Tab key byte (`0x09`) reaches the child process intact through the PTY.
 - [x] Verify the Escape key byte (`0x1b`) reaches the child process intact through the PTY.
@@ -1136,3 +1138,27 @@ PTY_MIDLINE_EDIT_TEST_PASSED
 **Confirmed:** in this Termux app context, the interactive `mksh` line editor handled three Left Arrow sequences and Backspace in the middle of the command line; the corrected command executed and produced `ABCDEF`. This extends the previous end-of-line Backspace test to cursor movement and deletion within a line.
 
 **Limitations:** this tests one simple ASCII command, three Left Arrow sequences, and the DEL Backspace encoding. It does not verify Home/End editing, insertion at the cursor, multibyte text editing, alternate Backspace encoding (`0x08`), Android keyboard mapping, other shells or terminal applications, or standalone APK operation without Termux.
+
+
+### Combined interactive shell line-editing test (2026-12-27)
+
+A glibc-linked test harness used `forkpty()` to launch Android's `/system/bin/sh` (mksh) interactively. In one run, the harness tested four editing operations:
+
+1. **Insertion:** typed `echo ABCDEF`, moved the cursor left three positions, inserted `X`, and executed the command.
+2. **Delete:** typed `echo ABCDEF`, moved the cursor left three positions, sent Delete (`ESC [ 3 ~`), and executed the command.
+3. **Home:** typed `HOME_OK`, moved to the beginning of the line, inserted `echo `, and executed the command.
+4. **End:** typed `echo END_OK`, moved Home then End, appended a second command, and executed it.
+
+Observed output:
+
+```text
+INSERT: PASS
+DELETE: PASS
+HOME:   PASS
+END:    PASS
+PTY_EDIT_BATCH_TEST_PASSED
+```
+
+**Confirmed:** all four interactive mksh line-editing checks passed in this Termux app context. The insertion test produced `ABCXDEF`; Delete removed the character at the cursor; Home moved to the start of the command line; and End moved to its end so additional text could be appended. This was one combined test program and one execution.
+
+**Limitations:** this tests simple ASCII command lines and the specific key sequences used by this harness. It does not verify multibyte text editing, every terminal's alternate Home/End/Delete encodings, Android on-screen or hardware keyboard mapping, other shells or terminal applications, or standalone APK operation without Termux.
