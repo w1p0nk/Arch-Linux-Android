@@ -163,7 +163,7 @@ public final class ArchTerminalActivity extends Activity {
                 if (!RootfsInstaller.isInstalled(rootfsDir)) {
                     runOnUiThread(() -> {
                         starting = false;
-                        installButton.setText("Install Arch Linux ARM64 + XFCE (unduh sekitar 800 MB + paket desktop)");
+                        installButton.setText("Install Arch Linux ARM64 + XFCE + Chromium (rootfs sekitar 800 MB + paket desktop)");
                         installButton.setOnClickListener(v -> installRootfs());
                         installButton.setVisibility(View.VISIBLE);
                     });
