@@ -54,7 +54,7 @@ public final class MainActivity extends Activity {
         root.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Standalone runtime prototype 0.2.4");
+        subtitle.setText("Runtime permission diagnostics 0.2.6");
         subtitle.setTextSize(14);
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, 8, 0, 20);
@@ -201,6 +201,43 @@ public final class MainActivity extends Activity {
         }
     }
 
+
+    private static void appendFileInfo(StringBuilder log, String label, File file) {
+        try {
+            android.system.StructStat stat = Os.stat(file.getAbsolutePath());
+            log.append(label)
+                .append(" path=").append(file.getAbsolutePath())
+                .append(" exists=").append(file.exists())
+                .append(" canRead=").append(file.canRead())
+                .append(" canWrite=").append(file.canWrite())
+                .append(" canExecute=").append(file.canExecute())
+                .append(" mode=").append(Integer.toOctalString(stat.st_mode & 07777))
+                .append(" uid=").append(stat.st_uid)
+                .append(" gid=").append(stat.st_gid)
+                .append('\n');
+        } catch (Exception e) {
+            log.append(label).append(" STAT_ERROR=").append(e).append('\n');
+        }
+    }
+
+    private static void appendMountInfo(StringBuilder log, String path) {
+        log.append("MOUNT_INFO_BEGIN\n");
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                new java.io.FileInputStream("/proc/self/mountinfo")))) {
+            String line;
+            int count = 0;
+            while ((line = reader.readLine()) != null) {
+                if (line.contains("/data") || line.contains(" / ")) {
+                    log.append(line).append('\n');
+                    if (++count >= 12) break;
+                }
+            }
+        } catch (Exception e) {
+            log.append("MOUNT_INFO_ERROR=").append(e).append('\n');
+        }
+        log.append("MOUNT_INFO_END\n");
+    }
+
     private void runNativeTest() {
         if (!runtimeReady || busy) return;
         busy = true;
@@ -223,10 +260,13 @@ public final class MainActivity extends Activity {
                 Os.chmod(new File(runtimeDir, "bin").getAbsolutePath(), 0700);
                 Os.chmod(loader.getAbsolutePath(), 0755);
                 Os.chmod(binary.getAbsolutePath(), 0755);
-                synchronized (log) {
-                    log.append("LOADER_CAN_EXECUTE=").append(loader.canExecute()).append('\n');
-                    log.append("TEST_BINARY_CAN_EXECUTE=").append(binary.canExecute()).append('\n');
-                }
+                appendFileInfo(log, "RUNTIME_DIR", runtimeDir);
+                appendFileInfo(log, "GLIBC_DIR", new File(runtimeDir, "glibc"));
+                appendFileInfo(log, "LIB_DIR", libraries);
+                appendFileInfo(log, "BIN_DIR", new File(runtimeDir, "bin"));
+                appendFileInfo(log, "LOADER", loader);
+                appendFileInfo(log, "TEST_BINARY", binary);
+                appendMountInfo(log, runtimeDir.getAbsolutePath());
 
                 ProcessBuilder builder = new ProcessBuilder(
                     loader.getAbsolutePath(),
@@ -278,7 +318,14 @@ public final class MainActivity extends Activity {
                 });
             } catch (Exception e) {
                 if (process != null) process.destroyForcibly();
-                showError("Native execution failed", e);
+                final String diagnostic = log.toString() + "\nEXECUTION_EXCEPTION=" + e
+                    + "\nRUNTIME_PATH=" + runtimeDir.getAbsolutePath();
+                runOnUiThread(() -> {
+                    busy = false;
+                    statusView.setText("Native execution failed — diagnostics captured.");
+                    outputView.setText(diagnostic);
+                    testButton.setEnabled(runtimeReady);
+                });
             }
         }, "native-runtime-test").start();
     }
