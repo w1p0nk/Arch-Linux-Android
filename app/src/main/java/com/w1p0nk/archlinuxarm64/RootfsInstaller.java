@@ -397,9 +397,7 @@ public final class RootfsInstaller {
         File mirrorList = new File(etc, "pacman.d/mirrorlist");
         File mirrorDir = mirrorList.getParentFile();
         if (!mirrorDir.exists() && !mirrorDir.mkdirs()) throw new IllegalStateException("Tidak bisa membuat mirrorlist.");
-        if (!mirrorList.isFile() || mirrorList.length() == 0) {
-            writeText(mirrorList, "Server = http://mirror.archlinuxarm.org/$arch/$repo\n");
-        }
+        writeText(mirrorList, "Server = http://mirror.archlinuxarm.org/$arch/$repo\n");
 
         File pacmanConf = new File(etc, "pacman.conf");
         if (pacmanConf.isFile()) {
