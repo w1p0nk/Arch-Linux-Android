@@ -120,7 +120,7 @@ public final class DesktopActivity extends Activity {
                 environment.put("XDG_CURRENT_DESKTOP", "XFCE");
                 environment.put("XDG_DATA_DIRS", "/usr/local/share:/usr/share");
                 environment.put("GDK_BACKEND", "x11");
-                environment.put("GTK_THEME", "Adwaita-dark");
+                environment.put("GTK_THEME", "Kali-Dark");
 
                 java.util.List<String> xvncArgs = Arrays.asList(
                     ":1",
