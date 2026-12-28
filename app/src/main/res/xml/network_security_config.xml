@@ -3,5 +3,6 @@
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">os.archlinuxarm.org</domain>
         <domain includeSubdomains="true">mirror.archlinuxarm.org</domain>
+        <domain includeSubdomains="false">localhost</domain>
     </domain-config>
 </network-security-config>
