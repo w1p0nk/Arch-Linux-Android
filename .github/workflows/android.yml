@@ -142,6 +142,17 @@ jobs:
           cp /tmp/android-xserver/LICENSE app/src/main/assets/licenses/ANDROID-XSERVER-MIT.txt
           test -f app/src/main/java/au/com/darkside/xserver/XServer.java
           echo "Embedded Android X11 server sources pinned and copied."
+      - name: Bundle noVNC mobile client
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 https://github.com/novnc/noVNC/archive/refs/tags/v1.7.0.tar.gz -o /tmp/novnc.tar.gz
+          mkdir -p /tmp/novnc app/src/main/assets/novnc app/src/main/assets/licenses
+          tar -xzf /tmp/novnc.tar.gz -C /tmp/novnc --strip-components=1
+          cp -a /tmp/novnc/app /tmp/novnc/core /tmp/novnc/vendor app/src/main/assets/novnc/
+          cp /tmp/novnc/vnc.html app/src/main/assets/novnc/
+          cp /tmp/novnc/LICENSE.txt app/src/main/assets/licenses/NOVNC-MPL-2.0.txt
+          test -s app/src/main/assets/novnc/vnc.html
+          test -s app/src/main/assets/novnc/core/rfb.js
       - name: Verify runtime before build
         run: |
           test -s app/src/main/res/raw/arch_apk_runtime_full
