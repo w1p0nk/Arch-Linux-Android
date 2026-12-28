@@ -11,8 +11,8 @@ android {
         applicationId = "com.w1p0nk.archlinuxarm64.next"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "0.2.12"
+        versionCode = 15
+        versionName = "0.3.0"
     }
     packaging {
         jniLibs {
@@ -23,4 +23,5 @@ android {
 
 dependencies {
     implementation("org.apache.commons:commons-compress:1.27.1")
+    implementation("com.termux.termux-app:terminal-view:0.118.0")
 }
