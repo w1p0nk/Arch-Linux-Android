@@ -54,7 +54,7 @@ public final class MainActivity extends Activity {
         root.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("App sandbox diagnostics 0.2.7");
+        subtitle.setText("Native library execution test 0.2.8");
         subtitle.setTextSize(14);
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, 8, 0, 20);
@@ -269,7 +269,7 @@ public final class MainActivity extends Activity {
             StringBuilder log = new StringBuilder();
             Process process = null;
             try {
-                File loader = new File(runtimeDir, "glibc/lib/ld-linux-aarch64.so.1");
+                File loader = new File(getApplicationInfo().nativeLibraryDir, "libarch_loader.so");
                 File libraries = new File(runtimeDir, "glibc/lib");
                 File binary = new File(runtimeDir, "bin/glibc_native_test");
 
@@ -278,8 +278,8 @@ public final class MainActivity extends Activity {
                 Os.chmod(new File(runtimeDir, "glibc").getAbsolutePath(), 0700);
                 Os.chmod(libraries.getAbsolutePath(), 0700);
                 Os.chmod(new File(runtimeDir, "bin").getAbsolutePath(), 0700);
-                Os.chmod(loader.getAbsolutePath(), 0755);
                 Os.chmod(binary.getAbsolutePath(), 0755);
+                log.append("NATIVE_LIBRARY_DIR=").append(getApplicationInfo().nativeLibraryDir).append((char) 10);
                 appendFileInfo(log, "RUNTIME_DIR", runtimeDir);
                 appendFileInfo(log, "GLIBC_DIR", new File(runtimeDir, "glibc"));
                 appendFileInfo(log, "LIB_DIR", libraries);
