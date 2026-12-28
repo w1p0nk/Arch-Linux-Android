@@ -121,6 +121,7 @@ public final class RootfsInstaller {
         }
 
         extractRootfs(archive, staging, listener);
+        extractThemeAsset(context, staging, listener);
         configureRootfs(staging);
         preserveUserDirectories(rootfsDir, staging);
 
@@ -236,6 +237,18 @@ public final class RootfsInstaller {
             }
         }
         throw new SecurityException("Tanda tangan rootfs tidak valid atau bukan dari Arch Linux ARM.");
+    }
+
+    private static void extractThemeAsset(Context context, File staging, ProgressListener listener) throws Exception {
+        File themeArchive = new File(context.getFilesDir(), "kali-theme.tar.gz");
+        try (InputStream asset = context.getAssets().open("kali-theme.tar.gz");
+             FileOutputStream out = new FileOutputStream(themeArchive)) {
+            byte[] buffer = new byte[65536];
+            int count;
+            while ((count = asset.read(buffer)) != -1) out.write(buffer, 0, count);
+        }
+        extractRootfs(themeArchive, staging, listener);
+        themeArchive.delete();
     }
 
     private static void extractRootfs(File archive, File staging, ProgressListener listener) throws Exception {
