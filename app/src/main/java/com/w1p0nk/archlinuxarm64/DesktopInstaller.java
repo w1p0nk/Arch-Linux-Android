@@ -110,6 +110,15 @@ public final class DesktopInstaller {
         if (!runtime.exists() && !runtime.mkdirs()) throw new IllegalStateException("Tidak bisa membuat XDG_RUNTIME_DIR.");
         Os.chmod(home.getAbsolutePath(), 0700);
         Os.chmod(runtime.getAbsolutePath(), 0700);
+
+        File bashrc = new File(home, ".bashrc");
+        String shellConfig = bashrc.isFile()
+            ? new String(Files.readAllBytes(bashrc.toPath()), StandardCharsets.UTF_8) : "";
+        if (!shellConfig.contains("sudo() { ALR_FAKEROOT=1")) {
+            shellConfig += "\\n# Arch Linux Android: run package administration through the app's fakeroot layer.\\n"
+                + "sudo() { ALR_FAKEROOT=1 \\"$@\\"; }\\n";
+            Files.write(bashrc.toPath(), shellConfig.getBytes(StandardCharsets.UTF_8));
+        }
     }
 
     private static void configureXfce(File rootfsDir) throws Exception {
