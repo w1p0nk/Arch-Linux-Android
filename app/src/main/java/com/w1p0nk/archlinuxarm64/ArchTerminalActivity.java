@@ -163,9 +163,7 @@ public final class ArchTerminalActivity extends Activity {
         }
         File sourceBash = new File(runtimeDir, "bin/bash");
         File targetBash = new File(bin, "bash");
-        if (!targetBash.isFile() && !Files.copy(sourceBash.toPath(), targetBash.toPath()).equals(null)) {
-            // Files.copy returns the target path; this branch only performs the copy.
-        }
+        if (!targetBash.isFile()) Files.copy(sourceBash.toPath(), targetBash.toPath());
         Os.chmod(targetBash.getAbsolutePath(), 0755);
         File osRelease = new File(etc, "os-release");
         try (FileOutputStream out = new FileOutputStream(osRelease)) {
