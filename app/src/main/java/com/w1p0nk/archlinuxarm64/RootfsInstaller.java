@@ -41,9 +41,8 @@ import java.util.Locale;
 public final class RootfsInstaller {
     private static final String FINGERPRINT = "68B3537F39A313B3E574D06777193F152BDBE6A6";
     private static final String[] ROOTFS_URLS = new String[] {
-        "https://jp.mirror.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz",
-        "https://ca.us.mirror.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz",
-        "https://mirror.ufscar.br/archlinux-arm/os/ArchLinuxARM-aarch64-latest.tar.gz"
+        "http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz",
+        "http://mirror.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz"
     };
 
     public interface ProgressListener {
@@ -391,10 +390,8 @@ public final class RootfsInstaller {
         try { Os.chmod(new File(rootfs, "var/tmp").getAbsolutePath(), 01777); } catch (Exception ignored) {}
         try { Os.chmod(rootHome.getAbsolutePath(), 0700); } catch (Exception ignored) {}
         try { Os.chmod(run.getAbsolutePath(), 0755); } catch (Exception ignored) {}
-        if (listenerNoop()) { /* keep this method free of UI dependencies */ }
     }
 
-    private static boolean listenerNoop() { return false; }
 
     private static void writeText(File file, String text) throws Exception {
         File parent = file.getParentFile();
