@@ -54,7 +54,7 @@ public final class MainActivity extends Activity {
         root.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Standalone runtime prototype 0.2.3");
+        subtitle.setText("Standalone runtime prototype 0.2.4");
         subtitle.setTextSize(14);
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, 8, 0, 20);
@@ -132,7 +132,7 @@ public final class MainActivity extends Activity {
         long extractedBytes = 0;
         byte[] buffer = new byte[32768];
 
-        try (InputStream asset = getAssets().open("arch-apk-runtime-full.tar.gz");
+        try (InputStream asset = getResources().openRawResource(com.w1p0nk.archlinuxarm64.R.raw.arch_apk_runtime_full);
              GzipCompressorInputStream gzip = new GzipCompressorInputStream(asset);
              TarArchiveInputStream tar = new TarArchiveInputStream(gzip)) {
 
