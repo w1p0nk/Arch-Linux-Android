@@ -1590,3 +1590,18 @@ CREDENTIAL_ISOLATION_PASSED
 ```
 
 This confirms that the tested server distinguished two local client processes by PID even though both shared the same app UID and GID. It does not establish behavior for many clients, different UIDs/GIDs, concurrent load, other socket types, or a standalone Android application.
+
+
+## Unix socket filesystem permissions batch (2026-12-28)
+
+A local AF_UNIX SOCK_STREAM pathname socket test checked its owner and mode, connected from a child process with the same app UID, changed the mode, and checked the updated mode.
+
+```text
+SOCKET_OWNER_CHECK: PASS
+SOCKET_MODE_0600: PASS
+OWNER_CONNECTION: PASS
+CHMOD_0666: PASS
+SOCKET_PERMISSION_BATCH_PASSED
+```
+
+The socket owner matched the current process UID, mode 0600 was observed, a same-UID child connected successfully, and chmod to 0666 was reflected by stat(). The test does not demonstrate denial for a different UID, group-based access behavior, directory traversal restrictions, or access-control behavior in a standalone Android application. The test socket path was unlinked at completion.
