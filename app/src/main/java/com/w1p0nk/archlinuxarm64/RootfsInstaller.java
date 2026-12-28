@@ -240,7 +240,7 @@ public final class RootfsInstaller {
 
     private static void extractThemeAsset(Context context, File staging, ProgressListener listener) throws Exception {
         File themeArchive = new File(context.getFilesDir(), "kali-theme.tar.gz");
-        try (InputStream asset = context.getAssets().open("kali-theme.tar.gz");
+        try (InputStream asset = context.getResources().openRawResource(R.raw.kali_theme);
              FileOutputStream out = new FileOutputStream(themeArchive)) {
             byte[] buffer = new byte[65536];
             int count;
