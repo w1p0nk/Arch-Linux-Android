@@ -46,11 +46,28 @@ The application will continue to use the Android device's kernel. A normal unroo
 
 ## Current status
 
-- Repository created.
-- Target device details recorded.
-- Host-side checks and no-proot runtime feasibility tests are pending.
-- No Linux runtime mechanism has been selected or proven.
+### Verified on the target Android device (2026-12-28)
+
+The following checks were performed from the ordinary Termux shell, outside the Arch/proot session, using the isolated GLIBC 2.44 runtime and the existing Arch ARM64 root filesystem:
+
+- Android host: Android 14 / SDK 34, ABI arm64-v8a, kernel aarch64.
+- Native Android executable: a Clang-built ARM64 test program ran successfully as the ordinary app UID (10487).
+- GLIBC 2.44: its dynamic loader successfully loaded libc.so.6 and executed an Arch-GCC-built test binary directly, without proot or root. The test reported GLIBC_VERSION=2.44-0 and exit code 0.
+- Arch userland: Arch Bash 5.3.20, GNU ls 9.12, uname, and readlink executed successfully through the GLIBC 2.44 loader.
+- Filesystem: create/read, mkdir, copy, move, symlink, chmod/stat, grep/sed, tar listing, and cleanup all passed in app-accessible storage.
+- Process/runtime: fork/waitpid, signal handling, pthread creation/join, DNS lookup, and outbound TCP connection all passed.
+- GLIBC 2.43 loader test returned SIGSYS (exit 159) in the tested direct-execution path. GLIBC 2.44 is the current runtime candidate.
+
+### Not yet verified
+
+- Execution from the new application's own private sandbox (rather than Termux's sandbox).
+- Android APK process lifecycle, foreground service behavior, and stop/restart handling.
+- Full Arch root filesystem startup and interactive shell inside the APK.
+- pacman operations, package scripts, broader syscall compatibility, and long-running stability.
+- Mount, chroot, namespaces, desktop/GUI support, and kernel features requiring Android privileges.
+
+No APK project skeleton or APK build has been completed yet. The tests above establish runtime feasibility in Termux's app context, not completion of the standalone Android application.
 
 ## Next step
 
-Run compatibility checks from the ordinary Termux shell, outside the Arch/proot session.
+Create a minimal Android APK prototype with a stable application ID, then repeat the GLIBC 2.44 execution test from that APK's own private app directory.
