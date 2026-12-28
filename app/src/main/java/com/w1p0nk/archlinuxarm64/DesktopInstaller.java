@@ -18,7 +18,7 @@ public final class DesktopInstaller {
     private static final String[] PACKAGES = new String[] {
         "xfce4", "xfce4-goodies", "thunar", "mousepad", "xfce4-terminal",
         "dbus", "tigervnc", "noto-fonts", "ttf-dejavu", "ttf-liberation",
-        "ttf-fira-code", "cantarell-fonts"
+        "ttf-fira-code", "cantarell-fonts", "xcursor-themes"
     };
 
     public interface ProgressListener {
@@ -124,7 +124,7 @@ public final class DesktopInstaller {
         String xsettings = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
             + "<channel name=\"xsettings\" version=\"1.0\">\n"
             + " <property name=\"Net\" type=\"empty\">\n"
-            + "  <property name=\"ThemeName\" type=\"string\" value=\"Adwaita-dark\"/>\n"
+            + "  <property name=\"ThemeName\" type=\"string\" value=\"Kali-Dark\"/>\n"
             + "  <property name=\"IconThemeName\" type=\"string\" value=\"Adwaita\"/>\n"
             + "  <property name=\"CursorThemeName\" type=\"string\" value=\"Adwaita\"/>\n"
             + "  <property name=\"CursorSize\" type=\"int\" value=\"24\"/>\n"
