@@ -24,4 +24,6 @@ android {
 dependencies {
     implementation("org.apache.commons:commons-compress:1.27.1")
     implementation("com.termux.termux-app:terminal-view:0.118.0")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.80")
+    implementation("org.bouncycastle:bcpg-jdk18on:1.80")
 }
