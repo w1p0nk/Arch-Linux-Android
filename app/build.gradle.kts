@@ -7,11 +7,12 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.w1p0nk.archlinuxarm64"
+        // Separate package so this test build can coexist with the installed prototype.
+        applicationId = "com.w1p0nk.archlinuxarm64.next"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 }
 
