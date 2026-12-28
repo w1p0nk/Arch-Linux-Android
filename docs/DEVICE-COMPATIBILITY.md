@@ -1884,3 +1884,24 @@ EPOLL_MANYFD_BATCH_PASSED
 **Confirmed:** all 64 pipe descriptors were registered successfully; all 64 writes succeeded; the first epoll_wait() returned 64 events; and all 64 event identifiers and payload bytes were verified successfully in that first batch.
 
 **Limitations:** this is one controlled test with 64 pipe descriptors and one event per descriptor. It does not establish the maximum descriptor or event capacity, sustained throughput, behavior under concurrent descriptor changes, edge-triggered operation, or standalone APK compatibility. The test was run from Termux using the extracted glibc runtime, not from the proposed independent Android app.
+
+
+## epoll batch with 1,024 pipe descriptors (2026-12-28)
+
+A glibc-linked AArch64 test program was compiled against the manually extracted glibc 2.44 runtime and executed from the ordinary Termux shell on the Android host (not inside Arch/proot). It created one epoll instance, registered 1,024 pipe read ends, wrote a distinct 32-bit message to each pipe, and collected readiness notifications in batches of up to 256 events. Each event identifier and message value was checked for correctness. The process reported a soft file-descriptor limit of 32,768.
+
+Observed output:
+
+```text
+SOFT_FD_LIMIT: 32768
+EPOLL_REGISTER_1024: PASS
+WRITE_1024_MESSAGES: PASS
+EPOLL_WAIT_ROUNDS: 4
+EVENTS_VERIFIED: 1024/1024
+ALL_1024_EVENTS: PASS
+EPOLL_1024_BATCH_PASSED
+```
+
+**Confirmed:** all 1,024 pipe read ends were registered successfully; all 1,024 writes succeeded; all 1,024 distinct events and payload values were verified across four epoll_wait() rounds. The reported soft descriptor limit for this process was 32,768.
+
+**Limitations:** this is one controlled test with 1,024 pipes (2,048 pipe descriptors plus the epoll descriptor), one event per pipe, and a bounded event batch size of 256. It does not establish the maximum descriptor/event capacity, sustained throughput, behavior under concurrent descriptor changes, edge-triggered operation, or standalone APK compatibility. The test was run from Termux using the manually extracted glibc runtime, not from the proposed independent Android app.
