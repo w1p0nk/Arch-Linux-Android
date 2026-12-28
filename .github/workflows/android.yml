@@ -46,17 +46,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-aarch64-linux-gnu
           aarch64-linux-gnu-gcc --version
-          aarch64-linux-gnu-gcc -shared -fPIC -O2 -D_GNU_SOURCE \\
-            -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fno-stack-protector \\
-            -fvisibility=default -Wall -Wextra -Wno-error \\
-            -I /tmp/alr-build/src/common -Wl,-soname,libalr_preload.so \\
-            -Wl,--build-id=none \\
-            -o /tmp/alr-build/libalr_preload.so \\
-            /tmp/alr-build/src/preload/alr_preload.c /tmp/alr-build/src/common/alr_elf.c -ldl
+          aarch64-linux-gnu-gcc -shared -fPIC -O2 -D_GNU_SOURCE -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fno-stack-protector -fvisibility=default -Wall -Wextra -Wno-error -I /tmp/alr-build/src/common -Wl,-soname,libalr_preload.so -Wl,--build-id=none -o /tmp/alr-build/libalr_preload.so /tmp/alr-build/src/preload/alr_preload.c /tmp/alr-build/src/common/alr_elf.c -ldl
           aarch64-linux-gnu-readelf -d /tmp/alr-build/libalr_preload.so | grep NEEDED
           cp /tmp/alr-build/libalr_preload.so app/src/main/assets/linux/
           cp /tmp/alr-source/runtime/alr/LICENSE app/src/main/assets/licenses/ALR-MIT.txt
-          sha256sum app/src/main/assets/linux/libalr_preload.so app/src/main/assets/linux/libdl.so.2
+          sha256sum app/src/main/assets/linux/libalr_preload.so
       - name: Download GLIBC runtime and prepare Arch Bash
         run: |
           set -euo pipefail
