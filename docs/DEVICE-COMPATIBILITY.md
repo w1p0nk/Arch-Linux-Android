@@ -1811,3 +1811,38 @@ SOCKET_1000CLIENTS_BATCH_PASSED
 **Confirmed:** all five checks passed in this Termux app context using the manually extracted glibc runtime. All 1,000 child clients were started, all 1,000 connections were accepted, all 1,000 distinct messages were verified, 1,000 replies were sent, and all 1,000 clients completed successfully.
 
 **Limitations:** the server accepts the connections and then processes request/reply exchanges sequentially; this does not demonstrate parallel request processing, maximum client capacity, sustained load, throughput, or standalone APK behavior. The timeout applies to poll-based waits; it is not a general guarantee that every blocking operation or failure path is bounded. This result applies to this specific harness, local pathname-based socket, and tested Termux environment only.
+
+
+## Kernel API batch: memfd_create, eventfd, signalfd, and timerfd (2026-12-28)
+
+A glibc-linked AArch64 test program was compiled against the manually extracted glibc 2.44 runtime and executed from the ordinary Termux shell on the Android host (not inside Arch/proot). The combined test exercised four kernel interfaces:
+
+- `memfd_create()`: create an anonymous file descriptor, write a marker, and read it back with `pread()`.
+- `eventfd()`: create a nonblocking event counter, write a 64-bit value, and read the same value back.
+- `signalfd()`: block `SIGUSR1`, create a signal file descriptor, send the signal to the current process, detect readiness with `poll()`, and read the signal information.
+- `timerfd_create()` / `timerfd_settime()`: create a monotonic timer, arm a one-shot expiration, detect readiness with `poll()`, and read the expiration count.
+
+Observed output:
+
+```text
+MEMFD_CREATE: PASS
+MEMFD_WRITE: PASS
+MEMFD_READ: PASS
+EVENTFD_CREATE: PASS
+EVENTFD_WRITE: PASS
+EVENTFD_READ: PASS
+SIGNAL_BLOCK: PASS
+SIGNALFD_CREATE: PASS
+SIGNALFD_SEND: PASS
+SIGNALFD_READY: PASS
+SIGNALFD_RECEIVE: PASS
+TIMERFD_CREATE: PASS
+TIMERFD_SET: PASS
+TIMERFD_READY: PASS
+TIMERFD_READ: PASS
+KERNEL_API_BATCH_PASSED
+```
+
+**Confirmed:** all 15 reported checks passed in this test run. These specific APIs and operations worked for the test process under the Termux Android application UID using the manually extracted glibc runtime.
+
+**Limitations:** this is a focused proof-of-concept batch, not a complete syscall compatibility audit. It does not establish behavior under high load, every flag or error condition, interactions with other processes, standalone APK operation, or compatibility of a complete Arch Linux userspace. The test was run from Termux, not from the proposed independent Android app.
