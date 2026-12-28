@@ -304,16 +304,29 @@ public final class RootfsInstaller {
             }
         }
 
-        for (PendingLink link : hardLinks) {
-            if (!link.target.startsWith(staging.toPath()) || !Files.exists(link.target)) {
-                throw new IllegalStateException("Hardlink rootfs tidak memiliki target: " + link.target);
+        List<PendingLink> pendingLinks = new ArrayList<>(hardLinks);
+        while (!pendingLinks.isEmpty()) {
+            boolean progress = false;
+            java.util.Iterator<PendingLink> iterator = pendingLinks.iterator();
+            while (iterator.hasNext()) {
+                PendingLink link = iterator.next();
+                if (!link.target.startsWith(staging.toPath())) {
+                    throw new SecurityException("Hardlink rootfs keluar dari rootfs: " + link.target);
+                }
+                if (!Files.exists(link.target)) continue;
+                Files.createDirectories(link.destination.getParent());
+                Files.deleteIfExists(link.destination);
+                try {
+                    Files.createLink(link.destination, link.target);
+                } catch (Exception linkError) {
+                    Files.copy(link.target, link.destination);
+                }
+                iterator.remove();
+                progress = true;
             }
-            Files.createDirectories(link.destination.getParent());
-            Files.deleteIfExists(link.destination);
-            try {
-                Files.createLink(link.destination, link.target);
-            } catch (Exception linkError) {
-                Files.copy(link.target, link.destination);
+            if (!progress) {
+                throw new IllegalStateException("Hardlink rootfs tidak memiliki target yang diekstrak: "
+                    + pendingLinks.get(0).target);
             }
         }
 
