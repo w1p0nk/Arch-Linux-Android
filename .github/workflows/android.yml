@@ -39,13 +39,13 @@ jobs:
           mkdir -p app/src/main/res/raw
           curl --fail --location --retry 3 "$RUNTIME_URL" \
             --output app/src/main/res/raw/arch_apk_runtime_full
-          echo "$RUNTIME_SHA256  app/src/main/assets/arch-apk-runtime-full.tar.gz" | sha256sum --check
+          echo "$RUNTIME_SHA256  app/src/main/res/raw/arch_apk_runtime_full" | sha256sum --check
 
       - name: Verify runtime asset before build
         run: |
-          test -s app/src/main/assets/arch-apk-runtime-full.tar.gz
-          ls -lh app/src/main/assets/arch-apk-runtime-full.tar.gz
-          sha256sum app/src/main/assets/arch-apk-runtime-full.tar.gz
+          test -s app/src/main/res/raw/arch_apk_runtime_full
+          ls -lh app/src/main/res/raw/arch_apk_runtime_full
+          sha256sum app/src/main/res/raw/arch_apk_runtime_full
 
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
