@@ -1399,3 +1399,26 @@ MEMORY_BATCH_PASSED
 ```
 
 This confirms only the tested basic mapping, read/write, read-only protection, and unmapping operations. It does not test guard pages, protection-fault handling, shared mappings, file-backed mappings, memory pressure, or large allocations.
+
+
+## File-backed mmap, msync, and process-shared mapping batch (2026-12-28)
+
+A glibc-linked AArch64 test program created a temporary file in Termux's private home directory, resized it, and mapped it with `MAP_SHARED`. It then:
+
+- Wrote data through the mapping.
+- Called `msync(..., MS_SYNC)`.
+- Read the file contents back with `pread()` and verified the written string.
+- Forked a child process; the parent wrote a second marker into the shared mapping and the child verified that marker.
+
+Observed output:
+
+```text
+FILE_BACKED_MMAP: PASS
+MAPPED_WRITE: PASS
+MSYNC_TO_FILE: PASS
+FILE_CONTENT_VERIFY: PASS
+PROCESS_SHARED_MAPPING: PASS
+SHARED_MEMORY_BATCH_PASSED
+```
+
+This confirms the tested file-backed shared mapping, synchronous writeback, file-content verification, and visibility of a shared mapping between the parent and child processes. It does not establish behavior across unrelated processes, all storage types, crash consistency, or large mappings.
