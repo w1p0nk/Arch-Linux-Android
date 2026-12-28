@@ -41,6 +41,12 @@ jobs:
             --output app/src/main/assets/arch-apk-runtime-full.tar.gz
           echo "$RUNTIME_SHA256  app/src/main/assets/arch-apk-runtime-full.tar.gz" | sha256sum --check
 
+      - name: Verify runtime asset before build
+        run: |
+          test -s app/src/main/assets/arch-apk-runtime-full.tar.gz
+          ls -lh app/src/main/assets/arch-apk-runtime-full.tar.gz
+          sha256sum app/src/main/assets/arch-apk-runtime-full.tar.gz
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
