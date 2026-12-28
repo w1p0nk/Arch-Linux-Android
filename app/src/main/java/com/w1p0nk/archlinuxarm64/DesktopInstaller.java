@@ -120,7 +120,7 @@ public final class DesktopInstaller {
             + "<channel name=\"xfwm4\" version=\"1.0\">\n"
             + " <property name=\"general\" type=\"empty\">\n"
             + "  <property name=\"use_compositing\" type=\"bool\" value=\"false\"/>\n"
-            + "  <property name=\"theme\" type=\"string\" value=\"Kali-xfwm4\"/>\n"
+            + "  <property name=\"theme\" type=\"string\" value=\"Kali-Dark\"/>\n"
             + " </property>\n</channel>\n";
         String xsettings = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
             + "<channel name=\"xsettings\" version=\"1.0\">\n"
