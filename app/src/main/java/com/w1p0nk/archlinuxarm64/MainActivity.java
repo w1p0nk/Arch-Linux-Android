@@ -168,10 +168,18 @@ public final class MainActivity extends Activity {
                     throw new SecurityException("Archive path escaped runtime directory.");
                 }
 
+                // GNU tar created with "-C runtime ." includes a root "." entry.
+                // It represents the staging directory itself and has no parent
+                // inside the extracted tree, so accept only that directory entry.
+                if (relative.toString().isEmpty()) {
+                    if (entry.isDirectory()) continue;
+                    throw new SecurityException("Unexpected non-directory archive root entry.");
+                }
+
                 Path parent = destination.getParent();
                 if (parent != null) Files.createDirectories(parent);
                 if (parent != null && !parent.toRealPath().startsWith(staging.toPath().toRealPath())) {
-                    throw new SecurityException("Archive parent escaped runtime directory.");
+                    throw new SecurityException("Archive parent escaped runtime directory: " + name);
                 }
 
                 if (entry.isDirectory()) {
@@ -181,15 +189,21 @@ public final class MainActivity extends Activity {
 
                 if (entry.isSymbolicLink()) {
                     String linkName = entry.getLinkName();
-                    Path target = new File(linkName).toPath();
-                    if (target.isAbsolute()) target = staging.toPath().resolve(target.toString().substring(1));
-                    else target = destination.getParent().resolve(target);
-                    target = target.normalize();
-                    if (!target.startsWith(staging.toPath())) {
-                        throw new SecurityException("Unsafe symbolic link: " + name);
+                    Path linkTarget = new File(linkName).toPath();
+                    Path target;
+                    if (linkTarget.isAbsolute()) {
+                        // Absolute paths in a Linux rootfs are rooted at the
+                        // runtime directory, not at Android's filesystem root.
+                        target = staging.toPath().resolve(linkTarget.toString().substring(1)).normalize();
+                    } else {
+                        target = destination.getParent().resolve(linkTarget).normalize();
                     }
+                    if (!target.startsWith(staging.toPath())) {
+                        throw new SecurityException("Unsafe symbolic link: " + name + " -> " + linkName);
+                    }
+                    Path relativeTarget = destination.getParent().relativize(target);
                     Files.deleteIfExists(destination);
-                    Os.symlink(target.toString(), destination.toString());
+                    Os.symlink(relativeTarget.toString(), destination.toString());
                     continue;
                 }
 
