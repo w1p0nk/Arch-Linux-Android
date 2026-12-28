@@ -254,7 +254,6 @@ public final class ArchTerminalActivity extends Activity {
         @Override public void onBell(TerminalSession s) {}
         @Override public void onColorsChanged(TerminalSession s) { runOnUiThread(() -> terminalView.invalidate()); }
         @Override public void onTerminalCursorStateChange(boolean state) {}
-        @Override public void setTerminalShellPid(TerminalSession s, int pid) {}
         @Override public Integer getTerminalCursorStyle() { return null; }
         @Override public void logError(String tag, String message) {}
         @Override public void logWarn(String tag, String message) {}
