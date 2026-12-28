@@ -136,5 +136,25 @@ public final class DesktopInstaller {
 
         Files.write(new File(config, "xfwm4.xml").toPath(), xfwm.getBytes(StandardCharsets.UTF_8));
         Files.write(new File(config, "xsettings.xml").toPath(), xsettings.getBytes(StandardCharsets.UTF_8));
+
+        File gtkConfig = new File(rootfsDir, "home/arch/.config/gtk-3.0");
+        if (!gtkConfig.exists() && !gtkConfig.mkdirs()) throw new IllegalStateException("Tidak bisa membuat konfigurasi GTK.");
+        String gtkSettings = "[Settings]\\n"
+            + "gtk-theme-name=Kali-Dark\\n"
+            + "gtk-icon-theme-name=Flat-Remix-Blue-Dark\\n"
+            + "gtk-font-name=Cantarell 10\\n";
+        Files.write(new File(gtkConfig, "settings.ini").toPath(), gtkSettings.getBytes(StandardCharsets.UTF_8));
+
+        File terminalConfig = new File(rootfsDir, "home/arch/.config/xfce4/terminal");
+        if (!terminalConfig.exists() && !terminalConfig.mkdirs()) throw new IllegalStateException("Tidak bisa membuat konfigurasi terminal XFCE.");
+        String terminalSettings = "[Configuration]\\n"
+            + "MiscAlwaysShowTabs=FALSE\\n"
+            + "MiscBell=FALSE\\n"
+            + "MiscCursorShape=TERMINAL_CURSOR_SHAPE_BLOCK\\n"
+            + "MiscDefaultGeometry=90x26\\n"
+            + "FontName=Fira Code Medium 11\\n"
+            + "ScrollingUnlimited=TRUE\\n"
+            + "ScrollingBar=TERMINAL_SCROLLBAR_NONE\\n";
+        Files.write(new File(terminalConfig, "terminalrc").toPath(), terminalSettings.getBytes(StandardCharsets.UTF_8));
     }
 }
