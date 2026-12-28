@@ -1661,3 +1661,23 @@ SOCKET_CONCURRENT_BATCH_PASSED
 **Confirmed:** all five checks passed in this Termux app context. Five child clients were started, five connections were accepted, all five distinct messages were verified, five replies were sent, and all five clients exited successfully after validating their acknowledgements.
 
 **Limitations:** this verifies one batch of five local clients using a pathname-based stream socket and small fixed-size messages. It does not establish maximum client capacity, sustained/high-load behavior, fairness, partial-I/O behavior under stress, timeout/retry policy, disconnect handling, many simultaneous application instances, or standalone APK operation without Termux.
+
+
+## Unix domain stream socket 10-client batch (2026-12-28)
+
+A glibc-linked AArch64 test program created a pathname-based AF_UNIX SOCK_STREAM server in Termux's private home directory and forked ten client processes. A pipe released the clients together. Each client connected, sent a distinct fixed-size message containing its client ID, received an acknowledgement containing the same ID, and exited successfully only if the acknowledgement matched. The server accepted ten connections, verified unique client IDs, and sent the corresponding acknowledgements.
+
+Observed output:
+
+```text
+TEN_CLIENTS_STARTED: PASS
+TEN_CONNECTIONS_ACCEPTED: PASS
+TEN_MESSAGES_VERIFIED: PASS
+TEN_REPLIES_SENT: PASS
+TEN_CLIENTS_COMPLETED: PASS
+SOCKET_10CLIENTS_BATCH_PASSED
+```
+
+**Confirmed:** all five checks passed in this Termux app context. Ten child clients started, ten connections were accepted, ten distinct client messages were verified, ten acknowledgements were sent, and all ten clients exited successfully after validating their replies.
+
+**Limitations:** this verifies one batch of ten local clients using a pathname-based stream socket and small fixed-size messages. The server accepts the connections and then processes each request/reply sequentially; this is not a test of parallel request processing. It does not establish maximum client capacity, sustained/high-load behavior, fairness, partial-I/O behavior under stress, timeout/retry policy, disconnect handling, many simultaneous application instances, or standalone APK operation.
