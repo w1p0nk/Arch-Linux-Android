@@ -29,6 +29,7 @@ public final class MainActivity extends Activity {
     private TextView statusView;
     private TextView outputView;
     private Button testButton;
+    private Button bashButton;
     private File runtimeDir;
     private boolean runtimeReady = false;
     private boolean busy = false;
@@ -72,6 +73,12 @@ public final class MainActivity extends Activity {
         testButton.setOnClickListener(v -> runNativeTest());
         root.addView(testButton, new LinearLayout.LayoutParams(-1, -2));
 
+        bashButton = new Button(this);
+        bashButton.setText("Run Arch Bash test");
+        bashButton.setEnabled(false);
+        bashButton.setOnClickListener(v -> runBashTest());
+        root.addView(bashButton, new LinearLayout.LayoutParams(-1, -2));
+
         TextView outputTitle = new TextView(this);
         outputTitle.setText("Runtime output");
         outputTitle.setTextSize(16);
@@ -104,8 +111,9 @@ public final class MainActivity extends Activity {
                 }
                 File loader = new File(runtimeDir, "glibc/lib/ld-linux-aarch64.so.1");
                 File testBinary = new File(runtimeDir, "bin/glibc_native_test");
-                if (!loader.isFile() || !testBinary.isFile()) {
-                    throw new IllegalStateException("Required loader or test executable is missing.");
+                File bashBinary = new File(runtimeDir, "bin/bash");
+                if (!loader.isFile() || !testBinary.isFile() || !bashBinary.isFile()) {
+                    throw new IllegalStateException("Required loader, test executable, or Arch Bash is missing.");
                 }
                 runOnUiThread(() -> {
                     runtimeReady = true;
@@ -115,6 +123,7 @@ public final class MainActivity extends Activity {
                         + "\n\nLoader: found\nNative test executable: found\n\n"
                         + "Press the button to test execution inside this Android app.");
                     testButton.setEnabled(true);
+                    bashButton.setEnabled(true);
                 });
             } catch (Exception e) {
                 showError("Runtime extraction failed", e);
@@ -259,10 +268,19 @@ public final class MainActivity extends Activity {
     }
 
     private void runNativeTest() {
+        runRuntimeTest(false);
+    }
+
+    private void runBashTest() {
+        runRuntimeTest(true);
+    }
+
+    private void runRuntimeTest(boolean bashTest) {
         if (!runtimeReady || busy) return;
         busy = true;
         testButton.setEnabled(false);
-        statusView.setText("Running Arch-built ARM64 executable...");
+        bashButton.setEnabled(false);
+        statusView.setText(bashTest ? "Running Arch Linux Bash..." : "Running Arch-built ARM64 executable...");
         outputView.setText("Starting GLIBC 2.44 dynamic loader...");
 
         new Thread(() -> {
@@ -272,6 +290,7 @@ public final class MainActivity extends Activity {
                 File loader = new File(getApplicationInfo().nativeLibraryDir, "libarch_loader.so");
                 File libraries = new File(runtimeDir, "glibc/lib");
                 File binary = new File(runtimeDir, "bin/glibc_native_test");
+                File bashBinary = new File(runtimeDir, "bin/bash");
 
                 // Ensure the extracted ELF files and their parent directories are executable.
                 Os.chmod(runtimeDir.getAbsolutePath(), 0700);
@@ -279,6 +298,7 @@ public final class MainActivity extends Activity {
                 Os.chmod(libraries.getAbsolutePath(), 0700);
                 Os.chmod(new File(runtimeDir, "bin").getAbsolutePath(), 0700);
                 Os.chmod(binary.getAbsolutePath(), 0755);
+                Os.chmod(bashBinary.getAbsolutePath(), 0755);
                 log.append("NATIVE_LIBRARY_DIR=").append(getApplicationInfo().nativeLibraryDir).append((char) 10);
                 appendFileInfo(log, "RUNTIME_DIR", runtimeDir);
                 appendFileInfo(log, "GLIBC_DIR", new File(runtimeDir, "glibc"));
@@ -286,13 +306,17 @@ public final class MainActivity extends Activity {
                 appendFileInfo(log, "BIN_DIR", new File(runtimeDir, "bin"));
                 appendFileInfo(log, "LOADER", loader);
                 appendFileInfo(log, "TEST_BINARY", binary);
+                appendFileInfo(log, "ARCH_BASH", bashBinary);
                 appendMountInfo(log, runtimeDir.getAbsolutePath());
 
-                ProcessBuilder builder = new ProcessBuilder(
-                    loader.getAbsolutePath(),
-                    "--library-path", libraries.getAbsolutePath(),
-                    binary.getAbsolutePath()
-                );
+                ProcessBuilder builder;
+                if (bashTest) {
+                    builder = new ProcessBuilder(loader.getAbsolutePath(), "--library-path", libraries.getAbsolutePath(),
+                        bashBinary.getAbsolutePath(), "-c",
+                        "printf 'ARCH_BASH_OK\\n'; printf 'BASH_VERSION=%s\\n' \"$BASH_VERSION\"; printf 'BASH_PID=%s\\n' \"$\"");
+                } else {
+                    builder = new ProcessBuilder(loader.getAbsolutePath(), "--library-path", libraries.getAbsolutePath(), binary.getAbsolutePath());
+                }
                 builder.directory(runtimeDir);
                 builder.redirectErrorStream(true);
                 process = builder.start();
@@ -330,11 +354,12 @@ public final class MainActivity extends Activity {
                     busy = false;
                     testButton.setEnabled(true);
                     outputView.setText(shown);
-                    if (exitCode == 0 && result.contains("GLIBC_NATIVE_OK")) {
-                        statusView.setText("PASS: GLIBC executable ran inside the APK process.");
+                    if (exitCode == 0 && (bashTest ? result.contains("ARCH_BASH_OK") : result.contains("GLIBC_NATIVE_OK"))) {
+                        statusView.setText(bashTest ? "PASS: Arch Bash ran inside the APK process." : "PASS: GLIBC executable ran inside the APK process.");
                     } else {
                         statusView.setText("Test completed, but runtime execution needs investigation.");
                     }
+                    bashButton.setEnabled(true);
                 });
             } catch (Exception e) {
                 if (process != null) process.destroyForcibly();
@@ -345,6 +370,7 @@ public final class MainActivity extends Activity {
                     statusView.setText("Native execution failed — diagnostics captured.");
                     outputView.setText(diagnostic);
                     testButton.setEnabled(runtimeReady);
+                    bashButton.setEnabled(runtimeReady);
                 });
             }
         }, "native-runtime-test").start();
@@ -356,6 +382,7 @@ public final class MainActivity extends Activity {
             statusView.setText(heading);
             outputView.setText(error.toString());
             testButton.setEnabled(runtimeReady);
+            bashButton.setEnabled(runtimeReady);
         });
     }
 
