@@ -10,70 +10,103 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
-      RUNTIME_URL: https://github.com/w1p0nk/Arch-Linux-Android/releases/download/runtime-glibc-2.44/arch-apk-runtime-full.tar.gz
-      RUNTIME_SHA256: 802913917453902583e52ac206dee194f722abd50ffdd75e0cbd09b8edc87f03
+      GLIBC_RUNTIME_URL: https://github.com/w1p0nk/Arch-Linux-Android/releases/download/runtime-glibc-2.44/arch-apk-runtime-full.tar.gz
+      GLIBC_RUNTIME_SHA256: 802913917453902583e52ac206dee194f722abd50ffdd75e0cbd09b8edc87f03
+      ARCH_CORE_URL: https://cdnmirror.com/archlinuxarm/aarch64/core
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-
       - name: Install Android SDK packages
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Download and verify GLIBC runtime
+      - name: Download GLIBC runtime and prepare Arch Bash
         run: |
-          mkdir -p app/src/main/res/raw
-          curl --fail --location --retry 3 "$RUNTIME_URL" \
-            --output app/src/main/res/raw/arch_apk_runtime_full
-          echo "$RUNTIME_SHA256  app/src/main/res/raw/arch_apk_runtime_full" | sha256sum --check
-
+          set -euo pipefail
+          mkdir -p /tmp/arch-runtime /tmp/arch-packages app/src/main/res/raw
+          curl --fail --location --retry 3 "$GLIBC_RUNTIME_URL" -o /tmp/glibc-runtime.tar.gz
+          echo "$GLIBC_RUNTIME_SHA256  /tmp/glibc-runtime.tar.gz" | sha256sum --check
+          tar -xzf /tmp/glibc-runtime.tar.gz -C /tmp/arch-runtime
+          curl --fail --location --retry 3 "$ARCH_CORE_URL/core.db" -o /tmp/core.db
+          python3 - <<'PY'
+          import tarfile
+          db = tarfile.open("/tmp/core.db", "r:*")
+          wanted = {"bash", "readline", "ncurses"}
+          found = {}
+          for member in db.getmembers():
+              if not member.name.endswith("/desc"):
+                  continue
+              f = db.extractfile(member)
+              if not f:
+                  continue
+              lines = f.read().decode("utf-8", "replace").splitlines()
+              name = filename = None
+              for i, line in enumerate(lines[:-1]):
+                  if line == "%NAME%": name = lines[i + 1]
+                  elif line == "%FILENAME%": filename = lines[i + 1]
+              if name in wanted and filename: found[name] = filename
+          missing = wanted - found.keys()
+          if missing: raise SystemExit("Missing packages: " + ", ".join(sorted(missing)))
+          with open("/tmp/arch-package-list.txt", "w") as out:
+              for name in sorted(wanted): out.write(name + " " + found[name] + "\n")
+          print(open("/tmp/arch-package-list.txt").read(), end="")
+          PY
+          while read -r name filename; do
+            curl --fail --location --retry 3 "$ARCH_CORE_URL/$filename" -o "/tmp/$filename"
+            mkdir -p "/tmp/arch-packages/$name"
+            tar -xJf "/tmp/$filename" -C "/tmp/arch-packages/$name"
+          done < /tmp/arch-package-list.txt
+          install -m 0755 /tmp/arch-packages/bash/usr/bin/bash /tmp/arch-runtime/bin/bash
+          find /tmp/arch-packages/readline/usr/lib -maxdepth 1 \( -name 'libreadline.so*' \) -exec cp -a -t /tmp/arch-runtime/glibc/lib {} +
+          find /tmp/arch-packages/ncurses/usr/lib -maxdepth 1 \( -name 'libncursesw.so*' -o -name 'libtinfo.so*' \) -exec cp -a -t /tmp/arch-runtime/glibc/lib {} +
+          test -x /tmp/arch-runtime/bin/bash
+          readelf -d /tmp/arch-runtime/bin/bash | grep NEEDED
+          for lib in libreadline.so.8 libncursesw.so.6 libtinfo.so.6; do
+            test -e "/tmp/arch-runtime/glibc/lib/$lib" || { echo "Missing dependency: $lib"; exit 1; }
+          done
+          tar -czf app/src/main/res/raw/arch_apk_runtime_full -C /tmp/arch-runtime .
+          RUNTIME_SHA256="$(sha256sum app/src/main/res/raw/arch_apk_runtime_full | cut -d' ' -f1)"
+          echo "RUNTIME_SHA256=$RUNTIME_SHA256" >> "$GITHUB_ENV"
+          echo "COMBINED_RUNTIME_SHA256=$RUNTIME_SHA256"
+          ls -lh app/src/main/res/raw/arch_apk_runtime_full
       - name: Prepare GLIBC loader as Android native library
         run: |
-          mkdir -p /tmp/arch-runtime app/src/main/jniLibs/arm64-v8a
-          tar -xzf app/src/main/res/raw/arch_apk_runtime_full -C /tmp/arch-runtime
-          LOADER="$(readlink -f /tmp/arch-runtime/glibc/lib/ld-linux-aarch64.so.1)"
+          mkdir -p /tmp/loader-source app/src/main/jniLibs/arm64-v8a
+          tar -xzf app/src/main/res/raw/arch_apk_runtime_full -C /tmp/loader-source
+          LOADER="$(readlink -f /tmp/loader-source/glibc/lib/ld-linux-aarch64.so.1)"
           test -f "$LOADER"
           install -m 0755 "$LOADER" app/src/main/jniLibs/arm64-v8a/libarch_loader.so
           file app/src/main/jniLibs/arm64-v8a/libarch_loader.so
-          sha256sum app/src/main/jniLibs/arm64-v8a/libarch_loader.so
-
-      - name: Verify runtime asset before build
+      - name: Verify runtime before build
         run: |
           test -s app/src/main/res/raw/arch_apk_runtime_full
-          ls -lh app/src/main/res/raw/arch_apk_runtime_full
-          sha256sum app/src/main/res/raw/arch_apk_runtime_full
-
+          echo "$RUNTIME_SHA256  app/src/main/res/raw/arch_apk_runtime_full" | sha256sum --check
+          test -x /tmp/loader-source/bin/bash
+          file /tmp/loader-source/bin/bash
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
-
-      - name: Verify runtime is packaged inside APK
+      - name: Verify runtime and loader are packaged inside APK
         run: |
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -f "$APK"
           unzip -l "$APK" | grep -F "res/raw/arch_apk_runtime_full"
           ACTUAL_SHA="$(unzip -p "$APK" res/raw/arch_apk_runtime_full | sha256sum | cut -d' ' -f1)"
-          echo "PACKAGED_RUNTIME_SHA256=$ACTUAL_SHA"
           test "$ACTUAL_SHA" = "$RUNTIME_SHA256"
           unzip -l "$APK" | grep -F "lib/arm64-v8a/libarch_loader.so"
           PACKAGED_LOADER_SHA="$(unzip -p "$APK" lib/arm64-v8a/libarch_loader.so | sha256sum | cut -d' ' -f1)"
           SOURCE_LOADER_SHA="$(sha256sum app/src/main/jniLibs/arm64-v8a/libarch_loader.so | cut -d' ' -f1)"
-          echo "PACKAGED_LOADER_SHA256=$PACKAGED_LOADER_SHA"
           test "$PACKAGED_LOADER_SHA" = "$SOURCE_LOADER_SHA"
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
