@@ -10,7 +10,11 @@ android {
         applicationId = "com.w1p0nk.archlinuxarm64"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
+}
+
+dependencies {
+    implementation("org.apache.commons:commons-compress:1.27.1")
 }
