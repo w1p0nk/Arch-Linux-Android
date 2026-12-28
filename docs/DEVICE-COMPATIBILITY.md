@@ -1504,3 +1504,21 @@ UNIX_DGRAM_BATCH_PASSED
 **Confirmed:** the tested local Unix-domain datagram request/reply exchange succeeded between parent and child processes in this Termux app context. The server received the expected request, sent the reply to the client's bound pathname, and the client verified the reply contents.
 
 **Limitations:** this tests one local datagram exchange between two processes using pathname-based sockets. It does not establish abstract-namespace sockets, multiple clients, packet loss/retry behavior, queue limits, nonblocking datagram operation, credential passing, or standalone APK operation without Termux.
+
+
+## Abstract Unix domain stream socket batch (2026-12-28)
+
+A glibc-linked AArch64 test program created an `AF_UNIX` stream server using an abstract-namespace address (the first byte of `sun_path` was NUL). A child process connected to the same abstract address, sent a request, and waited for the reply using `poll()`. The parent accepted the connection, verified the request, and returned a reply. No pathname socket file was used.
+
+Observed output:
+
+```text
+ABSTRACT_SOCKET_CONNECTION: PASS
+ABSTRACT_REQUEST: PASS
+ABSTRACT_REPLY: PASS
+ABSTRACT_SOCKET_BATCH_PASSED
+```
+
+**Confirmed:** the tested abstract-namespace Unix-domain stream socket connection and two-way request/reply exchange succeeded between parent and child processes in this Termux app context. The test used the Linux abstract address form and did not create a socket pathname in the filesystem.
+
+**Limitations:** this verifies one local stream-socket exchange between two processes. It does not establish abstract datagram sockets, multiple simultaneous clients, credential passing, partial I/O handling, disconnect/error recovery, or standalone APK operation without Termux.
