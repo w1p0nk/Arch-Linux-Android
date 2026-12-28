@@ -52,7 +52,13 @@ jobs:
           open(p, "w").write(s)
           PY
           sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu
+          sudo apt-get install -y gcc-aarch64-linux-gnu gnupg
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 90 "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x68B3537F39A313B3E574D06777193F152BDBE6A6" -o /tmp/archlinuxarm-key.asc
+          gpg --batch --import /tmp/archlinuxarm-key.asc
+          KEY_FINGERPRINT="$(gpg --batch --with-colons --fingerprint 68B3537F39A313B3E574D06777193F152BDBE6A6 | awk -F: '$1 == "fpr" { print $10; exit }')"
+          test "$KEY_FINGERPRINT" = "68B3537F39A313B3E574D06777193F152BDBE6A6"
+          gpg --batch --export 68B3537F39A313B3E574D06777193F152BDBE6A6 > app/src/main/assets/linux/archlinuxarm-signing-key.gpg
+          test -s app/src/main/assets/linux/archlinuxarm-signing-key.gpg
           aarch64-linux-gnu-gcc --version
           aarch64-linux-gnu-gcc -shared -fPIC -O2 -D_GNU_SOURCE -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fno-stack-protector -fvisibility=default -Wall -Wextra -Wno-error -I /tmp/alr-build/src/common -Wl,-soname,libalr_preload.so -Wl,--build-id=none -o /tmp/alr-build/libalr_preload.so /tmp/alr-build/src/preload/alr_preload.c /tmp/alr-build/src/common/alr_elf.c -ldl
           aarch64-linux-gnu-readelf -d /tmp/alr-build/libalr_preload.so | grep NEEDED
