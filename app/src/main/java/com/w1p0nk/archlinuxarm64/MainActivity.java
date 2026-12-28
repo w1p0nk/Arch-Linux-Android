@@ -54,7 +54,7 @@ public final class MainActivity extends Activity {
         root.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Runtime permission diagnostics 0.2.6");
+        subtitle.setText("App sandbox diagnostics 0.2.7");
         subtitle.setTextSize(14);
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, 8, 0, 20);
@@ -221,21 +221,41 @@ public final class MainActivity extends Activity {
     }
 
     private static void appendMountInfo(StringBuilder log, String path) {
-        log.append("MOUNT_INFO_BEGIN\n");
+        log.append("APP_SANDBOX_DIAGNOSTICS_BEGIN\n");
+        log.append("APP_DATA_DIR=").append(path).append('\n');
+        readProcValue(log, "SELINUX_PROCESS_CONTEXT", "/proc/self/attr/current");
+        readProcValue(log, "SELINUX_ENFORCE", "/sys/fs/selinux/enforce");
+        log.append("DATA_MOUNT_ENTRIES_BEGIN\n");
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                 new java.io.FileInputStream("/proc/self/mountinfo")))) {
             String line;
             int count = 0;
             while ((line = reader.readLine()) != null) {
-                if (line.contains("/data") || line.contains(" / ")) {
-                    log.append(line).append('\n');
-                    if (++count >= 12) break;
+                String[] fields = line.split(" ");
+                if (fields.length > 5) {
+                    String mountPoint = fields[4].replace("\\040", " ");
+                    if (mountPoint.equals("/data") || mountPoint.startsWith("/data/")) {
+                        log.append(line).append('\n');
+                        count++;
+                    }
                 }
             }
+            log.append("DATA_MOUNT_ENTRY_COUNT=").append(count).append('\n');
         } catch (Exception e) {
             log.append("MOUNT_INFO_ERROR=").append(e).append('\n');
         }
-        log.append("MOUNT_INFO_END\n");
+        log.append("DATA_MOUNT_ENTRIES_END\n");
+        log.append("APP_SANDBOX_DIAGNOSTICS_END\n");
+    }
+
+    private static void readProcValue(StringBuilder log, String label, String path) {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                new java.io.FileInputStream(path)))) {
+            log.append(label).append('=').append(reader.readLine()).append('\n');
+        } catch (Exception e) {
+            log.append(label).append("_UNAVAILABLE=").append(e.getClass().getSimpleName())
+                .append(':').append(e.getMessage()).append('\n');
+        }
     }
 
     private void runNativeTest() {
