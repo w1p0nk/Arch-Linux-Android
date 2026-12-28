@@ -1542,3 +1542,19 @@ PEERCRED_BATCH_PASSED
 **Confirmed:** `SO_PEERCRED` returned credentials matching the tested client process PID and the shared UID/GID in this parent-child test. The client message was also received successfully.
 
 **Limitations:** this is one local socket connection between processes running under the same app UID/GID. It does not test different users or groups, credential changes, credential passing with `SCM_CREDENTIALS`, multiple clients, or standalone APK operation without Termux.
+
+
+## SCM_CREDENTIALS Unix socket batch (2026-12-28)
+
+A combined test using an AF_UNIX SOCK_DGRAM socketpair verified explicit credential transfer with sendmsg() and recvmsg() ancillary data:
+
+```text
+SCM_CREDENTIALS_RECEIVED: PASS
+SENDER_PID_MATCH: PASS
+SENDER_UID_MATCH: PASS
+SENDER_GID_MATCH: PASS
+MESSAGE_VERIFICATION: PASS
+SCM_CREDENTIALS_BATCH_PASSED
+```
+
+The receiver enabled SO_PASSCRED and verified the received PID, UID, and GID against the forked client process and the current app UID/GID. This confirms the tested credential-transfer path in this Termux app context. It does not establish behavior for other socket types, namespaces, privilege boundaries, multiple clients, or a standalone Android application.
