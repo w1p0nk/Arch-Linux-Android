@@ -1357,3 +1357,23 @@ SCM_RIGHTS_DIAGNOSTIC_PASSED
 ```
 
 This confirms the tested `SCM_RIGHTS` descriptor transfer over an `AF_UNIX` socket on this Android host. The original combined test's `SCM_RIGHTS` failure was a test-program defect, not evidence of missing kernel support. These results do not establish every Unix IPC mode or behavior in a standalone Android application.
+
+
+## I/O event notification batch (2026-12-28)
+
+A glibc-linked AArch64 test program exercised three I/O readiness interfaces using pipes:
+
+- `select()` detected a readable pipe descriptor and the test read the expected byte.
+- `poll()` detected `POLLIN` and the test read the expected byte.
+- `epoll_create1()`, `epoll_ctl()`, and `epoll_wait()` detected `EPOLLIN` and the test read the expected byte.
+
+Observed output:
+
+```text
+SELECT_EVENT: PASS
+POLL_EVENT: PASS
+EPOLL_EVENT: PASS
+PTY_EVENT_BATCH_PASSED
+```
+
+This confirms these basic readiness-notification paths for pipe descriptors in the test environment. It does not establish scalability, edge-triggered behavior, high descriptor counts, socket/PTY-specific event behavior, or a complete terminal application's event loop.
