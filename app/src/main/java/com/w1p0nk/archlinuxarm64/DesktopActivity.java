@@ -91,7 +91,7 @@ public final class DesktopActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
-                status.setText("Desktop XFCE aktif • sentuh layar untuk mengontrol");
+                status.setText("Antarmuka noVNC dimuat • menghubungkan desktop XFCE...");
             }
             @Override public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
                 status.setText("noVNC gagal dimuat: " + description);
