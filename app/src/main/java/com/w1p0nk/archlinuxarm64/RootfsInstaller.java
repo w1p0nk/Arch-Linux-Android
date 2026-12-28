@@ -65,6 +65,8 @@ public final class RootfsInstaller {
     }
 
     public static void install(Context context, File rootfsDir, ProgressListener listener) throws Exception {
+        File oldRootfs = new File(context.getFilesDir(), "rootfs-old");
+        if (!rootfsDir.exists() && oldRootfs.exists()) oldRootfs.renameTo(rootfsDir);
         if (isInstalled(rootfsDir)) return;
 
         File downloadDir = new File(context.getFilesDir(), "downloads");
@@ -131,7 +133,6 @@ public final class RootfsInstaller {
                 .getBytes(StandardCharsets.UTF_8));
         }
 
-        File oldRootfs = new File(context.getFilesDir(), "rootfs-old");
         deleteTree(oldRootfs.toPath());
         if (rootfsDir.exists() && !rootfsDir.renameTo(oldRootfs)) {
             throw new IllegalStateException("Tidak bisa menyimpan rootfs lama dengan aman.");
