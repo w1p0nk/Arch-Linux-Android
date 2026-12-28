@@ -1771,3 +1771,23 @@ SOCKET_300CLIENTS_BATCH_PASSED
 **Confirmed:** all five checks passed in this Termux app context using the manually extracted glibc runtime. All 300 child clients were started, all 300 connections were accepted, all 300 distinct messages were verified, 300 replies were sent, and all 300 clients completed successfully.
 
 **Limitations:** the server accepts the connections and then processes request/reply exchanges sequentially; this does not demonstrate parallel request processing, maximum client capacity, sustained load, throughput, or standalone APK behavior. This result applies to the specific test harness, local pathname-based socket, and tested environment only.
+
+
+## Unix domain stream socket: 500 concurrent client connections (2026-12-28)
+
+A glibc-linked AArch64 test program forked 500 client processes and released them through a start pipe to connect to one local pathname-based AF_UNIX SOCK_STREAM server. The server accepted all client connections, read and verified each client's unique ID, and sent a matching acknowledgement. Each client verified its acknowledgement and exited with a success status only when the reply matched. The harness used a 30-second timeout for its poll-based waits and attempted child-process cleanup if a check failed.
+
+Observed output:
+
+```text
+FIVE_HUNDRED_CLIENTS_STARTED: PASS
+FIVE_HUNDRED_CONNECTIONS_ACCEPTED: PASS
+FIVE_HUNDRED_MESSAGES_VERIFIED: PASS
+FIVE_HUNDRED_REPLIES_SENT: PASS
+FIVE_HUNDRED_CLIENTS_COMPLETED: PASS
+SOCKET_500CLIENTS_BATCH_PASSED
+```
+
+**Confirmed:** all five checks passed in this Termux app context using the manually extracted glibc runtime. All 500 child clients were started, all 500 connections were accepted, all 500 distinct messages were verified, 500 replies were sent, and all 500 clients completed successfully.
+
+**Limitations:** the server accepts the connections and then processes request/reply exchanges sequentially; this does not demonstrate parallel request processing, maximum client capacity, sustained load, throughput, or standalone APK behavior. The timeout applies to the harness's poll-based waits; it is not a general guarantee that every possible blocking operation or failure path is bounded. This result applies to this specific harness, local pathname-based socket, and tested Termux environment only.
