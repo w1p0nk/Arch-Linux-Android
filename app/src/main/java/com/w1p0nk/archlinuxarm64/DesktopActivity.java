@@ -26,8 +26,8 @@ public final class DesktopActivity extends Activity {
     private FilePaths paths;
     private TextView status;
     private WebView webView;
-    private Process xvncProcess;
-    private Process xfceProcess;
+    private java.lang.Process xvncProcess;
+    private java.lang.Process xfceProcess;
     private LocalNoVncServer localServer;
     private volatile boolean closing = false;
     private final StringBuilder serverLog = new StringBuilder();
@@ -185,7 +185,7 @@ public final class DesktopActivity extends Activity {
         throw new IllegalStateException("Xvnc tidak membuka port lokal 5901.");
     }
 
-    private void startOutputReader(Process process, String label) {
+    private void startOutputReader(java.lang.Process process, String label) {
         Thread reader = new Thread(() -> {
             try (BufferedReader input = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
                 String line;
@@ -215,7 +215,7 @@ public final class DesktopActivity extends Activity {
         super.onDestroy();
     }
 
-    private static void stopProcess(Process process) {
+    private static void stopProcess(java.lang.Process process) {
         if (process == null) return;
         try { process.destroy(); } catch (Exception ignored) {}
         try {
