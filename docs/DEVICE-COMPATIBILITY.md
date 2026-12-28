@@ -1216,3 +1216,22 @@ PTY_JOB_CONTROL_VERIFY_PASSED
 **Confirmed:** in this Termux app context, the tested foreground process entered a stopped state after Ctrl+Z; resumed to a running/sleeping state after `bg`; returned to the foreground with `fg`; and was interrupted by Ctrl+C, after which the shell prompt returned and the process no longer existed according to `kill -0`.
 
 **Limitations:** this verifies one foreground sleep process and one job through this automated mksh/PTY harness. It does not establish job-control behavior for every shell, interactive application, process tree, or terminal emulator, nor standalone APK operation without Termux.
+
+### PTY concurrent foreground/background job isolation (2026-12-28)
+
+A glibc-linked test harness used `forkpty()` to launch Android's `/system/bin/sh` (mksh) interactively and explicitly enabled monitor mode. It started one background `sleep 120` job, then started a second foreground `sleep 120` job and stopped the foreground job with Ctrl+Z. The harness inspected both process states, resumed the second job with `bg`, brought it back with `fg`, interrupted it with Ctrl+C, checked that the first background job remained alive, and then terminated and waited for that first job.
+
+Observed output:
+
+```text
+Two independent job states: PASS
+Second job bg resume: PASS
+Second job fg and Ctrl+C: PASS
+First background job survived: PASS
+Job cleanup: PASS
+PTY_MULTI_JOB_VERIFY_PASSED
+```
+
+**Confirmed:** in this Termux app context, the two tested jobs had independent process states; the first background job continued running while the second foreground job was stopped and resumed; Ctrl+C interrupted the second job after it was brought to the foreground; and the first job remained alive until explicit cleanup.
+
+**Limitations:** this verifies two `sleep` jobs in one mksh session using this specific PTY harness. It does not establish behavior for arbitrary process trees, pipelines, shell implementations, terminal emulators, or standalone APK operation without Termux.
