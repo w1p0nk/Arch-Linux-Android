@@ -1574,3 +1574,19 @@ PASSCRED_AUTO_BATCH_PASSED
 ```
 
 The received PID matched the forked client process, and UID/GID matched the current app process credentials. This confirms automatic credential delivery for this tested socketpair path in the Termux app context. It does not establish behavior for other socket types, namespaces, privilege boundaries, multiple clients, or a standalone Android application.
+
+
+## Unix socket credential isolation with two clients (2026-12-28)
+
+A combined AF_UNIX SOCK_DGRAM test used one server with SO_PASSCRED enabled and two forked client processes. Each client sent a distinct message. The server received both messages and matched each SCM_CREDENTIALS PID to the expected child process, while checking UID and GID.
+
+```text
+TWO_CLIENT_MESSAGES: PASS
+CLIENT_ONE_IDENTITY: PASS
+CLIENT_TWO_IDENTITY: PASS
+UID_VERIFICATION: PASS
+GID_VERIFICATION: PASS
+CREDENTIAL_ISOLATION_PASSED
+```
+
+This confirms that the tested server distinguished two local client processes by PID even though both shared the same app UID and GID. It does not establish behavior for many clients, different UIDs/GIDs, concurrent load, other socket types, or a standalone Android application.
