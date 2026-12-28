@@ -64,7 +64,11 @@ public final class LocalNoVncServer {
 
             @Override
             public void onOpen(WebSocket connection, ClientHandshake handshake) {
-                if (!("/" + websocketPath).equals(handshake.getResourceDescriptor())) {
+                String resource = handshake.getResourceDescriptor();
+                if (resource == null) resource = "";
+                int queryIndex = resource.indexOf('?');
+                if (queryIndex >= 0) resource = resource.substring(0, queryIndex);
+                if (!resource.endsWith("/" + websocketPath)) {
                     connection.close(1008, "Invalid local session token");
                     return;
                 }
