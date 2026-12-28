@@ -174,16 +174,16 @@ public final class DesktopInstaller {
 
         File applications = new File(rootfsDir, "home/arch/.local/share/applications");
         if (!applications.exists() && !applications.mkdirs()) throw new IllegalStateException("Tidak bisa membuat menu aplikasi.");
-        String chromiumEntry = "[Desktop Entry]\\n"
-            + "Version=1.0\\n"
-            + "Type=Application\\n"
-            + "Name=Chromium Web Browser\\n"
-            + "Comment=Browse the web\\n"
-            + "Exec=/usr/bin/chromium --no-sandbox --disable-dev-shm-usage --disable-gpu %U\\n"
-            + "Icon=chromium\\n"
-            + "Terminal=false\\n"
-            + "Categories=Network;WebBrowser;\\n"
-            + "StartupNotify=true\\n";
+        String chromiumEntry = "[Desktop Entry]\n"
+            + "Version=1.0\n"
+            + "Type=Application\n"
+            + "Name=Chromium Web Browser\n"
+            + "Comment=Browse the web\n"
+            + "Exec=/usr/bin/chromium --no-sandbox --disable-dev-shm-usage --disable-gpu %U\n"
+            + "Icon=chromium\n"
+            + "Terminal=false\n"
+            + "Categories=Network;WebBrowser;\n"
+            + "StartupNotify=true\n";
         Files.write(new File(applications, "chromium.desktop").toPath(), chromiumEntry.getBytes(StandardCharsets.UTF_8));
     }
 }
