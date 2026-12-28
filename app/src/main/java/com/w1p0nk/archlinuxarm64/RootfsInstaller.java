@@ -93,21 +93,19 @@ public final class RootfsInstaller {
                 try {
                     downloadResumable(baseUrl, archive, "Mengunduh Arch Linux ARM64", listener);
                     downloadResumable(baseUrl + ".sig", signature, "Mengunduh tanda tangan resmi", listener);
+                } catch (Exception downloadError) {
+                    last = downloadError;
+                    continue;
+                }
+
+                try {
                     verifySignature(context, archive, signature);
                     verified = true;
                     break;
-                } catch (Exception e) {
-                    last = e;
-                    if (signature.isFile() && archive.isFile()) {
-                        try {
-                            verifySignature(context, archive, signature);
-                            verified = true;
-                            break;
-                        } catch (Exception ignored) {
-                            signature.delete();
-                            // Keep a partial archive so the next mirror can resume it.
-                        }
-                    }
+                } catch (Exception invalidSignature) {
+                    last = invalidSignature;
+                    archive.delete();
+                    signature.delete();
                 }
             }
             if (!verified) {
