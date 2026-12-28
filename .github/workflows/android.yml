@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
+      RUNTIME_URL: https://github.com/w1p0nk/Arch-Linux-Android/releases/download/runtime-glibc-2.44/arch-apk-runtime-full.tar.gz
+      RUNTIME_SHA256: 802913917453902583e52ac206dee194f722abd50ffdd75e0cbd09b8edc87f03
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,6 +33,13 @@ jobs:
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Download and verify GLIBC runtime
+        run: |
+          mkdir -p app/src/main/assets
+          curl --fail --location --retry 3 "$RUNTIME_URL" \
+            --output app/src/main/assets/arch-apk-runtime-full.tar.gz
+          echo "$RUNTIME_SHA256  app/src/main/assets/arch-apk-runtime-full.tar.gz" | sha256sum --check
 
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
