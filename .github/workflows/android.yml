@@ -99,7 +99,8 @@ jobs:
           python3 - <<'PY'
           p = "app/src/main/java/au/com/darkside/xserver/Cursor.java"
           s = open(p).read()
-          s = s.replace("package au.com.darkside.xserver;\\n", "package au.com.darkside.xserver;\\n\\nimport com.w1p0nk.archlinuxarm64.R;\\n")
+          nl = chr(10)
+          s = s.replace("package au.com.darkside.xserver;" + nl, "package au.com.darkside.xserver;" + nl + nl + "import com.w1p0nk.archlinuxarm64.R;" + nl)
           open(p, "w").write(s)
           PY
           cp /tmp/android-xserver/LICENSE app/src/main/assets/licenses/ANDROID-XSERVER-MIT.txt
