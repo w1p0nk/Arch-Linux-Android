@@ -3,7 +3,7 @@
     <application
         android:allowBackup="false"
         android:extractNativeLibs="true"
-        android:label="Arch Linux ARM64 0.2.8"
+        android:label="Arch Linux ARM64 0.2.9"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
