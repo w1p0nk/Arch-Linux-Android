@@ -1522,3 +1522,23 @@ ABSTRACT_SOCKET_BATCH_PASSED
 **Confirmed:** the tested abstract-namespace Unix-domain stream socket connection and two-way request/reply exchange succeeded between parent and child processes in this Termux app context. The test used the Linux abstract address form and did not create a socket pathname in the filesystem.
 
 **Limitations:** this verifies one local stream-socket exchange between two processes. It does not establish abstract datagram sockets, multiple simultaneous clients, credential passing, partial I/O handling, disconnect/error recovery, or standalone APK operation without Termux.
+
+
+## Unix socket peer credentials batch (SO_PEERCRED) (2026-12-28)
+
+A glibc-linked AArch64 test program created an abstract-namespace `AF_UNIX` stream socket. A child process connected and sent a short message. The server queried `SO_PEERCRED` with `getsockopt()` and compared the returned peer PID, UID, and GID with the child PID and the parent process's UID/GID.
+
+Observed output:
+
+```text
+SO_PEERCRED_READ: PASS
+CLIENT_PID_MATCH: PASS
+CLIENT_UID_MATCH: PASS
+CLIENT_GID_MATCH: PASS
+CLIENT_MESSAGE: PASS
+PEERCRED_BATCH_PASSED
+```
+
+**Confirmed:** `SO_PEERCRED` returned credentials matching the tested client process PID and the shared UID/GID in this parent-child test. The client message was also received successfully.
+
+**Limitations:** this is one local socket connection between processes running under the same app UID/GID. It does not test different users or groups, credential changes, credential passing with `SCM_CREDENTIALS`, multiple clients, or standalone APK operation without Termux.
