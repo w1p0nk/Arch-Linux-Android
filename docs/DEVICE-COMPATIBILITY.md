@@ -1621,3 +1621,23 @@ SOCKET_DENIAL_BATCH_PASSED
 ```
 
 In this tested app context, the same-UID client received EACCES while the socket mode was 0000, then connected successfully after mode 0600 was restored. The server accepted the subsequent connection. This does not establish behavior for different UIDs, group permissions, directory access controls, SELinux policy variations, or a standalone Android application.
+
+
+## Unix socket stale-path cleanup and recovery batch (2026-12-28)
+
+A glibc-linked AArch64 test program created a pathname-based AF_UNIX SOCK_STREAM server in Termux's private home directory. The server ran in a child process, which was then terminated with SIGKILL. The parent checked that the socket filesystem entry remained, attempted a connection to the stale socket, removed the stale path, rebound a new server to the same pathname, and verified a new client connection.
+
+Observed output:
+
+```text
+STALE_SOCKET_REMAINS: PASS
+STALE_CONNECTION_ECONNREFUSED: PASS
+STALE_SOCKET_CLEANUP: PASS
+SERVER_REBIND: PASS
+NEW_SERVER_CONNECTION: PASS
+SOCKET_CLEANUP_BATCH_PASSED
+```
+
+**Confirmed:** all five checks passed in this Termux app context. The pathname remained after the server process was killed; connecting to it returned ECONNREFUSED; unlinking the stale pathname succeeded; a new server successfully bound the same pathname; and a client connected to the new server.
+
+**Limitations:** this verifies one local pathname-based stream socket and one abrupt server termination scenario. It does not establish race-free cleanup with multiple application instances, protection against deleting another live instance's socket, recovery after every crash mode, abstract-namespace socket cleanup, or standalone APK operation without Termux. A production application should validate socket ownership/process identity before removing a pathname that may belong to another live instance.
