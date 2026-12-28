@@ -39,9 +39,8 @@ jobs:
           git -C /tmp/alr-source sparse-checkout init --cone
           git -C /tmp/alr-source sparse-checkout set runtime/alr/src/common runtime/alr/src/preload runtime/alr/scripts runtime/alr/LICENSE
           git -C /tmp/alr-source checkout "$ALR_COMMIT"
-          mkdir -p /tmp/alr-build app/src/main/assets/linux app/src/main/assets/licenses
-          cp -a /tmp/alr-source/runtime/alr/src/common /tmp/alr-build/src
-          mkdir -p /tmp/alr-build/src/preload
+          mkdir -p /tmp/alr-build/src/common /tmp/alr-build/src/preload app/src/main/assets/linux app/src/main/assets/licenses
+          cp -a /tmp/alr-source/runtime/alr/src/common/. /tmp/alr-build/src/common/
           cp -a /tmp/alr-source/runtime/alr/src/preload/. /tmp/alr-build/src/preload/
           cp /tmp/alr-source/runtime/alr/scripts/build-preload.sh /tmp/alr-build/build-preload.sh
           curl --fail --location --retry 3 https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz -o /tmp/zig.tar.xz
