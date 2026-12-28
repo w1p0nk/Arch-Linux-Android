@@ -115,8 +115,8 @@ public final class DesktopInstaller {
         String shellConfig = bashrc.isFile()
             ? new String(Files.readAllBytes(bashrc.toPath()), StandardCharsets.UTF_8) : "";
         if (!shellConfig.contains("sudo() { ALR_FAKEROOT=1")) {
-            shellConfig += "\\n# Arch Linux Android: run package administration through the app's fakeroot layer.\\n"
-                + "sudo() { ALR_FAKEROOT=1 \\"$@\\"; }\\n";
+            shellConfig += "\n# Arch Linux Android: run package administration through the app's fakeroot layer.\n"
+                + "sudo() { ALR_FAKEROOT=1 \"$@\"; }\n";
             Files.write(bashrc.toPath(), shellConfig.getBytes(StandardCharsets.UTF_8));
         }
     }
