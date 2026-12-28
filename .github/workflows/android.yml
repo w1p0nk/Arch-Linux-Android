@@ -44,6 +44,15 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
+      - name: Verify runtime is packaged inside APK
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          unzip -l "$APK" | grep -F "assets/arch-apk-runtime-full.tar.gz"
+          ACTUAL_SHA="$(unzip -p "$APK" assets/arch-apk-runtime-full.tar.gz | sha256sum | cut -d' ' -f1)"
+          echo "PACKAGED_RUNTIME_SHA256=$ACTUAL_SHA"
+          test "$ACTUAL_SHA" = "$RUNTIME_SHA256"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
