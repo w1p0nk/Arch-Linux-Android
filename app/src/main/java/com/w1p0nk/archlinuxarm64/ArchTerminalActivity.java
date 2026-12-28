@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.system.Os;
@@ -44,6 +45,7 @@ public final class ArchTerminalActivity extends Activity {
     private TextView status;
     private ProgressBar progressBar;
     private Button installButton;
+    private Button desktopButton;
     private boolean starting;
     private int terminalFontSize = 17;
 
@@ -78,6 +80,11 @@ public final class ArchTerminalActivity extends Activity {
         keyboard.setMinWidth(48);
         keyboard.setOnClickListener(v -> showKeyboard());
         bar.addView(keyboard, new LinearLayout.LayoutParams(-2, -2));
+        desktopButton = new Button(this);
+        desktopButton.setText("Desktop");
+        desktopButton.setVisibility(View.GONE);
+        desktopButton.setOnClickListener(v -> startActivity(new Intent(this, DesktopActivity.class)));
+        bar.addView(desktopButton, new LinearLayout.LayoutParams(-2, -2));
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
 
         status = new TextView(this);
@@ -153,14 +160,23 @@ public final class ArchTerminalActivity extends Activity {
                 if (!loader.isFile() || !bash.isFile() || !preload.isFile() || !dlStub.isFile()) {
                     throw new IllegalStateException("Runtime GLIBC/Bash/path-virtualization tidak lengkap.");
                 }
-                if (RootfsInstaller.isInstalled(rootfsDir)) {
-                    runOnUiThread(this::startShell);
-                } else {
+                if (!RootfsInstaller.isInstalled(rootfsDir)) {
                     runOnUiThread(() -> {
                         starting = false;
-                        status.setText("Runtime siap. Root filesystem Arch resmi perlu diunduh dan diverifikasi sebelum digunakan.");
+                        installButton.setText("Install Arch Linux ARM64 + XFCE (unduh sekitar 800 MB + paket desktop)");
+                        installButton.setOnClickListener(v -> installRootfs());
                         installButton.setVisibility(View.VISIBLE);
                     });
+                } else if (!DesktopInstaller.isInstalled(rootfsDir)) {
+                    runOnUiThread(() -> {
+                        starting = false;
+                        installButton.setText("Install XFCE + TigerVNC desktop");
+                        installButton.setOnClickListener(v -> installDesktop());
+                        installButton.setVisibility(View.VISIBLE);
+                        startShell();
+                    });
+                } else {
+                    runOnUiThread(this::startShell);
                 }
             } catch (Exception e) {
                 runOnUiThread(() -> {
@@ -199,9 +215,10 @@ public final class ArchTerminalActivity extends Activity {
                 }));
                 runOnUiThread(() -> {
                     getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                    installButton.setVisibility(View.GONE);
                     progressBar.setVisibility(View.GONE);
-                    startShell();
+                    starting = false;
+                    installButton.setEnabled(true);
+                    installDesktop();
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
@@ -214,6 +231,44 @@ public final class ArchTerminalActivity extends Activity {
                 });
             }
         }, "arch-rootfs-installer").start();
+    }
+
+    private void installDesktop() {
+        if (starting) return;
+        starting = true;
+        installButton.setEnabled(false);
+        progressBar.setVisibility(View.VISIBLE);
+        progressBar.setIndeterminate(true);
+        status.setText("Menyiapkan XFCE, TigerVNC, dan aplikasi desktop...");
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        new Thread(() -> {
+            try {
+                DesktopInstaller.install(this, runtimeDir, rootfsDir, line -> runOnUiThread(() -> {
+                    status.setText("XFCE setup: " + line);
+                }));
+                runOnUiThread(() -> {
+                    getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    progressBar.setVisibility(View.GONE);
+                    installButton.setVisibility(View.GONE);
+                    starting = false;
+                    desktopButton.setVisibility(View.VISIBLE);
+                    startShell();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    progressBar.setVisibility(View.GONE);
+                    starting = false;
+                    installButton.setEnabled(true);
+                    installButton.setVisibility(View.VISIBLE);
+                    installButton.setText("Ulangi pemasangan XFCE desktop");
+                    installButton.setOnClickListener(v -> installDesktop());
+                    startShell();
+                    status.setText("Terminal siap; pemasangan desktop gagal: " + e.getMessage());
+                });
+            }
+        }, "arch-xfce-installer").start();
     }
 
     private static String formatBytes(long bytes) {
@@ -271,7 +326,8 @@ public final class ArchTerminalActivity extends Activity {
             terminalView.setVisibility(View.VISIBLE);
             terminalView.attachSession(session);
             terminalView.requestFocus();
-            status.setText("Arch Linux ARM64 aktif • rootfs terverifikasi");
+            status.setText("Arch Linux ARM64 aktif • pacman siap");
+            if (DesktopInstaller.isInstalled(rootfsDir)) desktopButton.setVisibility(View.VISIBLE);
             starting = false;
             showKeyboard();
         } catch (Exception e) {
