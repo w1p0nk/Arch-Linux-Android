@@ -17,14 +17,20 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.UUID;
 
 public final class LocalNoVncServer {
     private final Context context;
     private NanoHTTPD httpServer;
     private WebSocketServer webSocketServer;
+    private final String websocketPath = "websockify/" + UUID.randomUUID().toString().replace("-", "");
 
     public LocalNoVncServer(Context context) {
         this.context = context.getApplicationContext();
+    }
+
+    public String getWebSocketPath() {
+        return websocketPath;
     }
 
     public void start() throws Exception {
@@ -58,6 +64,10 @@ public final class LocalNoVncServer {
 
             @Override
             public void onOpen(WebSocket connection, ClientHandshake handshake) {
+                if (!("/" + websocketPath).equals(handshake.getResourceDescriptor())) {
+                    connection.close(1008, "Invalid local session token");
+                    return;
+                }
                 try {
                     Socket rfb = new Socket();
                     rfb.connect(new InetSocketAddress("127.0.0.1", 5901), 8000);
