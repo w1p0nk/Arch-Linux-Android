@@ -4,7 +4,7 @@
 
 **PASS** — a GNU/Linux-targeted AArch64 program linked against the manually extracted glibc 2.44 runtime successfully created, registered, signaled, and verified 16,382 eventfd descriptors through one epoll instance.
 
-Observed output:
+Observed one-shot output:
 
 ```text
 SOFT_FD_LIMIT: 32768
@@ -30,14 +30,53 @@ EPOLL_EVENTFD_16382_BATCH_PASSED
 
 The program reported `REQUIRED_FD: 16386`, accounting for 16,382 eventfds, one epoll descriptor, and the three inherited standard descriptors.
 
+## Staged event delivery (2026-12-28)
+
+A second test reused the same 16,382 registered eventfd descriptors but delivered notifications in waves. Each wave was written and fully drained/verified before the next wave began.
+
+Observed output:
+
+```text
+SOFT_FD_LIMIT: 32768
+HARD_FD_LIMIT: 32768
+REGISTER_ALL_16382_EVENTFD: PASS
+WAVE_01: PASS (1024 events)
+WAVE_02: PASS (1024 events)
+WAVE_03: PASS (1024 events)
+WAVE_04: PASS (1024 events)
+WAVE_05: PASS (1024 events)
+WAVE_06: PASS (1024 events)
+WAVE_07: PASS (1024 events)
+WAVE_08: PASS (1024 events)
+WAVE_09: PASS (1024 events)
+WAVE_10: PASS (1024 events)
+WAVE_11: PASS (1024 events)
+WAVE_12: PASS (1024 events)
+WAVE_13: PASS (1024 events)
+WAVE_14: PASS (1024 events)
+WAVE_15: PASS (1024 events)
+WAVE_16: PASS (1022 events)
+TOTAL_WAVES: 16
+EPOLL_WAIT_ROUNDS: 16
+EVENTS_VERIFIED: 16382/16382
+ALL_STAGED_EVENTS: PASS
+EPOLL_EVENTFD_STAGED_BATCH_PASSED
+```
+
+All 16 waves passed. The test verified each event's ID and 64-bit payload, and rejected duplicates or events outside the current wave. The final wave contained the remaining 1,022 events.
+
+Source file: `$HOME/glibc_pty_epoll_eventfd_staged.c`.
+
 ## Environment and limitations
 
-This test was run from an ordinary, non-root Termux shell on Android using a manually extracted glibc 2.44 runtime and its dynamic loader. It was not run inside a standalone Android application, and it does not prove that a complete Arch Linux userspace or all Arch packages will work in the proposed app.
+These tests were run from an ordinary, non-root Termux shell on Android using a manually extracted glibc 2.44 runtime and its dynamic loader. They were not run inside a standalone Android application, and they do not prove that a complete Arch Linux userspace or all Arch packages will work in the proposed app.
 
-This is a successful one-shot readiness and payload-integrity test. It does not establish maximum kernel capacity, sustained throughput, or behavior under long-running production workloads.
+These are successful finite readiness and payload-integrity tests. They do not establish maximum kernel capacity, sustained throughput, latency under production load, or behavior under long-running workloads.
 
 ## Reproduction
 
-Source file used on the test device: `$HOME/glibc_pty_epoll_eventfd_16382.c`.
+Initial source file: `$HOME/glibc_pty_epoll_eventfd_16382.c`.
 
-The executable was run through the extracted glibc loader with `LD_PRELOAD` unset and the extracted glibc library directory supplied as the library path.
+Staged-delivery source file: `$HOME/glibc_pty_epoll_eventfd_staged.c`.
+
+The executables were run through the extracted glibc loader with `LD_PRELOAD` unset and the extracted glibc library directory supplied as the library path.
