@@ -1338,3 +1338,22 @@ PTY_SIGNAL_BATCH_PASSED
 ```
 
 This confirms the tested signal delivery, notification, and wait-status behaviors for these small processes. It does not establish every signal interaction, race condition, or behavior of a full terminal application or standalone Android app.
+
+
+## Unix IPC and SCM_RIGHTS diagnostic (2026-12-28)
+
+The initial combined IPC test passed bidirectional `socketpair()` communication and pathname-based Unix domain socket communication, but its `SCM_RIGHTS` subtest failed. Inspection found a test-harness bug: the parent closed the pipe read descriptor before attempting to pass it to the child.
+
+A corrected standalone diagnostic retained the read descriptor until after `sendmsg()`. The child received it using `recvmsg()` and successfully read the payload written to the pipe.
+
+Observed output:
+
+```text
+SENDMSG: PASS
+PIPE_WRITE: PASS
+CHILD_RECEIVE_AND_READ: PASS
+CHILD_EXIT_CODE: 0
+SCM_RIGHTS_DIAGNOSTIC_PASSED
+```
+
+This confirms the tested `SCM_RIGHTS` descriptor transfer over an `AF_UNIX` socket on this Android host. The original combined test's `SCM_RIGHTS` failure was a test-program defect, not evidence of missing kernel support. These results do not establish every Unix IPC mode or behavior in a standalone Android application.
