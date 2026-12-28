@@ -224,8 +224,8 @@ public final class MainActivity extends Activity {
                 Os.chmod(loader.getAbsolutePath(), 0755);
                 Os.chmod(binary.getAbsolutePath(), 0755);
                 synchronized (log) {
-                    log.append("LOADER_CAN_EXECUTE=").append(loader.canExecute()).append('\\n');
-                    log.append("TEST_BINARY_CAN_EXECUTE=").append(binary.canExecute()).append('\\n');
+                    log.append("LOADER_CAN_EXECUTE=").append(loader.canExecute()).append('\n');
+                    log.append("TEST_BINARY_CAN_EXECUTE=").append(binary.canExecute()).append('\n');
                 }
 
                 ProcessBuilder builder = new ProcessBuilder(
