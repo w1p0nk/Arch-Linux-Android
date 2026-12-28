@@ -31,6 +31,27 @@ jobs:
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Build guest path-virtualization preload
+        run: |
+          set -euo pipefail
+          ALR_COMMIT=bf2c883b3776acc09e6636ffa5d59177290181df
+          git clone --filter=blob:none --no-checkout https://github.com/Meapri/android-on-linux.git /tmp/alr-source
+          git -C /tmp/alr-source sparse-checkout init --cone
+          git -C /tmp/alr-source sparse-checkout set runtime/alr/src/common runtime/alr/src/preload runtime/alr/scripts runtime/alr/LICENSE
+          git -C /tmp/alr-source checkout "$ALR_COMMIT"
+          mkdir -p /tmp/alr-build app/src/main/assets/linux app/src/main/assets/licenses
+          cp -a /tmp/alr-source/runtime/alr/src/common /tmp/alr-build/src
+          mkdir -p /tmp/alr-build/src/preload
+          cp -a /tmp/alr-source/runtime/alr/src/preload/. /tmp/alr-build/src/preload/
+          cp /tmp/alr-source/runtime/alr/scripts/build-preload.sh /tmp/alr-build/build-preload.sh
+          curl --fail --location --retry 3 https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz -o /tmp/zig.tar.xz
+          echo "70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00  /tmp/zig.tar.xz" | sha256sum --check
+          tar -xJf /tmp/zig.tar.xz -C /tmp
+          ZIG=/tmp/zig-x86_64-linux-0.16.0/zig OUT=/tmp/alr-build/libalr_preload.so bash /tmp/alr-build/build-preload.sh
+          cp /tmp/alr-build/libalr_preload.so app/src/main/assets/linux/
+          cp /tmp/alr-build/libdl.so.2 app/src/main/assets/linux/
+          cp /tmp/alr-source/runtime/alr/LICENSE app/src/main/assets/licenses/ALR-MIT.txt
+          sha256sum app/src/main/assets/linux/libalr_preload.so app/src/main/assets/linux/libdl.so.2
       - name: Download GLIBC runtime and prepare Arch Bash
         run: |
           set -euo pipefail
@@ -75,6 +96,9 @@ jobs:
           for lib in libreadline.so.8 libncursesw.so.6 libtinfo.so.6; do
             test -e "/tmp/arch-runtime/glibc/lib/$lib" || { echo "Missing dependency: $lib"; exit 1; }
           done
+          mkdir -p /tmp/arch-runtime/alr
+          cp app/src/main/assets/linux/libalr_preload.so /tmp/arch-runtime/alr/
+          cp app/src/main/assets/linux/libdl.so.2 /tmp/arch-runtime/glibc/lib/
           tar -czf app/src/main/res/raw/arch_apk_runtime_full -C /tmp/arch-runtime .
           RUNTIME_SHA256="$(sha256sum app/src/main/res/raw/arch_apk_runtime_full | cut -d' ' -f1)"
           echo "RUNTIME_SHA256=$RUNTIME_SHA256" >> "$GITHUB_ENV"
