@@ -1701,3 +1701,20 @@ SOCKET_20CLIENTS_BATCH_PASSED
 **Confirmed:** all five checks passed in this Termux app context. Twenty child clients started, twenty connections were accepted, twenty distinct client messages were verified, twenty acknowledgements were sent, and all twenty clients exited successfully after validating their replies.
 
 **Limitations:** this verifies one batch of twenty local clients using a pathname-based stream socket and small fixed-size messages. The server accepts the connections and then processes each request/reply sequentially; this is not a test of parallel request processing. It does not establish maximum client capacity, sustained/high-load behavior, fairness, partial-I/O behavior under stress, timeout/retry policy, disconnect handling, many simultaneous application instances, or standalone APK operation.
+
+## Unix domain stream socket: 50 concurrent client connections (2026-12-28)
+
+A standalone glibc test program created 50 client processes and released them to connect to one local pathname-based AF_UNIX SOCK_STREAM server. The server accepted the 50 connections, then read and verified each client's unique ID and sent a matching acknowledgement. Each client verified its own acknowledgement and exited successfully.
+
+Observed output:
+
+```text
+FIFTY_CLIENTS_STARTED: PASS
+FIFTY_CONNECTIONS_ACCEPTED: PASS
+FIFTY_MESSAGES_VERIFIED: PASS
+FIFTY_REPLIES_SENT: PASS
+FIFTY_CLIENTS_COMPLETED: PASS
+SOCKET_50CLIENTS_BATCH_PASSED
+```
+
+This confirms the tested 50 client processes could establish connections and complete an ID-matched request/reply exchange in the Termux app context using the extracted glibc runtime. The server accepted the connections and processed each request/reply sequentially; this is not evidence of parallel request processing, maximum capacity, sustained load, or standalone APK behavior. The result is limited to this harness, local pathname socket, and tested environment.
