@@ -15,6 +15,7 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import com.termux.terminal.TerminalSession;
@@ -41,6 +42,8 @@ public final class ArchTerminalActivity extends Activity {
     private TerminalView terminalView;
     private TerminalSession session;
     private TextView status;
+    private ProgressBar progressBar;
+    private Button installButton;
     private boolean starting;
     private int terminalFontSize = 17;
 
@@ -84,7 +87,19 @@ public final class ArchTerminalActivity extends Activity {
         status.setPadding(14, 7, 14, 7);
         root.addView(status, new LinearLayout.LayoutParams(-1, -2));
 
+        progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progressBar.setMax(100);
+        progressBar.setVisibility(View.GONE);
+        root.addView(progressBar, new LinearLayout.LayoutParams(-1, 6));
+
+        installButton = new Button(this);
+        installButton.setText("Install Arch Linux ARM64 (unduh sekitar 800 MB)");
+        installButton.setVisibility(View.GONE);
+        installButton.setOnClickListener(v -> installRootfs());
+        root.addView(installButton, new LinearLayout.LayoutParams(-1, -2));
+
         terminalView = new TerminalView(this, null);
+        terminalView.setVisibility(View.GONE);
         terminalView.setBackgroundColor(Color.rgb(12, 14, 18));
         terminalView.setTextSize(terminalFontSize);
         terminalView.setFocusable(true);
@@ -132,50 +147,78 @@ public final class ArchTerminalActivity extends Activity {
                 File preload = new File(runtimeDir, "alr/libalr_preload.so");
                 File dlStub = new File(runtimeDir, "glibc/lib/libdl.so.2");
                 File marker = new File(runtimeDir, ".complete");
-                if (!marker.isFile() || !loader.isFile() || !bash.isFile() || !preload.isFile() || !dlStub.isFile()) extractRuntime();
+                if (!marker.isFile() || !loader.isFile() || !bash.isFile() || !preload.isFile() || !dlStub.isFile()) {
+                    extractRuntime();
+                }
                 if (!loader.isFile() || !bash.isFile() || !preload.isFile() || !dlStub.isFile()) {
                     throw new IllegalStateException("Runtime GLIBC/Bash/path-virtualization tidak lengkap.");
                 }
-                prepareMinimalRootfs();
-                runOnUiThread(this::startShell);
+                if (RootfsInstaller.isInstalled(rootfsDir)) {
+                    runOnUiThread(this::startShell);
+                } else {
+                    runOnUiThread(() -> {
+                        starting = false;
+                        status.setText("Runtime siap. Root filesystem Arch resmi perlu diunduh dan diverifikasi sebelum digunakan.");
+                        installButton.setVisibility(View.VISIBLE);
+                    });
+                }
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     starting = false;
-                    status.setText("Gagal menyiapkan Arch: " + e.getMessage());
+                    status.setText("Gagal menyiapkan runtime: " + e.getMessage());
+                    installButton.setVisibility(View.VISIBLE);
+                    installButton.setText("Coba lagi");
+                    installButton.setOnClickListener(v -> prepareRuntime());
                 });
             }
         }, "arch-runtime-setup").start();
     }
 
-    private void prepareMinimalRootfs() throws Exception {
-        File marker = new File(rootfsDir, ".arch-rootfs-bootstrap");
-        if (marker.isFile()) return;
-        File bin = new File(rootfsDir, "bin");
-        File etc = new File(rootfsDir, "etc");
-        File home = new File(rootfsDir, "root");
-        File tmp = new File(rootfsDir, "tmp");
-        File usrBin = new File(rootfsDir, "usr/bin");
-        File usrLib = new File(rootfsDir, "usr/lib");
-        File varLib = new File(rootfsDir, "var/lib/pacman");
-        File varCache = new File(rootfsDir, "var/cache/pacman/pkg");
-        for (File dir : new File[] {bin, etc, home, tmp, usrBin, usrLib, varLib, varCache}) {
-            if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("Tidak bisa membuat " + dir);
-        }
-        File sourceBash = new File(runtimeDir, "bin/bash");
-        File targetBash = new File(bin, "bash");
-        if (!targetBash.isFile()) Files.copy(sourceBash.toPath(), targetBash.toPath());
-        Os.chmod(targetBash.getAbsolutePath(), 0755);
-        File osRelease = new File(etc, "os-release");
-        try (FileOutputStream out = new FileOutputStream(osRelease)) {
-            out.write("NAME=Arch Linux ARM64\\nID=arch\\nPRETTY_NAME=Arch Linux ARM64 bootstrap\\n".getBytes("UTF-8"));
-        }
-        File passwd = new File(etc, "passwd");
-        try (FileOutputStream out = new FileOutputStream(passwd)) {
-            out.write("root:x:0:0:root:/root:/bin/bash\\narch:x:0:0:Arch user:/root:/bin/bash\\n".getBytes("UTF-8"));
-        }
-        try (FileOutputStream out = new FileOutputStream(marker)) {
-            out.write("bootstrap-only-not-full-arch-rootfs\\n".getBytes("UTF-8"));
-        }
+    private void installRootfs() {
+        if (starting) return;
+        starting = true;
+        installButton.setEnabled(false);
+        progressBar.setVisibility(View.VISIBLE);
+        progressBar.setIndeterminate(true);
+        status.setText("Mengunduh rootfs resmi Arch Linux ARM64...");
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        new Thread(() -> {
+            try {
+                RootfsInstaller.install(this, rootfsDir, (phase, completed, total) -> runOnUiThread(() -> {
+                    if (total > 0) {
+                        int percent = (int) Math.min(100, (completed * 100L) / total);
+                        progressBar.setIndeterminate(false);
+                        progressBar.setProgress(percent);
+                        status.setText(phase + ": " + percent + "% (" + formatBytes(completed)
+                            + " / " + formatBytes(total) + ")");
+                    } else {
+                        progressBar.setIndeterminate(true);
+                        status.setText(phase + ": " + formatBytes(completed));
+                    }
+                }));
+                runOnUiThread(() -> {
+                    getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    installButton.setVisibility(View.GONE);
+                    progressBar.setVisibility(View.GONE);
+                    startShell();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    starting = false;
+                    getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    progressBar.setIndeterminate(false);
+                    status.setText("Instalasi rootfs gagal: " + e.getMessage());
+                    installButton.setEnabled(true);
+                    installButton.setText("Ulangi instalasi Arch Linux ARM64");
+                });
+            }
+        }, "arch-rootfs-installer").start();
+    }
+
+    private static String formatBytes(long bytes) {
+        if (bytes < 1024L * 1024L) return (bytes / 1024L) + " KiB";
+        return String.format(java.util.Locale.US, "%.1f MiB", bytes / (1024.0 * 1024.0));
     }
 
     private void startShell() {
@@ -183,18 +226,18 @@ public final class ArchTerminalActivity extends Activity {
             File loader = new File(getApplicationInfo().nativeLibraryDir, "libarch_loader.so");
             File libraries = new File(runtimeDir, "glibc/lib");
             File preload = new File(runtimeDir, "alr/libalr_preload.so");
-            File bash = new File(rootfsDir, "bin/bash");
+            File bash = new File(rootfsDir, "usr/bin/bash");
             File cwd = new File(rootfsDir, "root");
-            if (!loader.isFile() || !preload.isFile() || !bash.isFile()) {
-                throw new IllegalStateException("Loader, preload, atau Bash tidak ditemukan.");
+            if (!RootfsInstaller.isInstalled(rootfsDir) || !loader.isFile() || !preload.isFile() || !bash.isFile()) {
+                throw new IllegalStateException("Rootfs Arch lengkap atau runtime loader belum tersedia.");
             }
-            String libpath = new File(rootfsDir, "usr/lib").getAbsolutePath() + ":"
-                + new File(rootfsDir, "lib").getAbsolutePath() + ":" + libraries.getAbsolutePath();
+            String libpath = libraries.getAbsolutePath() + ":"
+                + new File(rootfsDir, "usr/lib").getAbsolutePath() + ":"
+                + new File(rootfsDir, "lib").getAbsolutePath();
             Os.chmod(runtimeDir.getAbsolutePath(), 0700);
             Os.chmod(libraries.getAbsolutePath(), 0700);
             Os.chmod(preload.getAbsolutePath(), 0644);
             Os.chmod(rootfsDir.getAbsolutePath(), 0700);
-            Os.chmod(new File(rootfsDir, "bin").getAbsolutePath(), 0700);
             Os.chmod(bash.getAbsolutePath(), 0755);
             Os.chmod(cwd.getAbsolutePath(), 0700);
 
@@ -205,29 +248,30 @@ public final class ArchTerminalActivity extends Activity {
                 bash.getAbsolutePath(), "--noprofile", "--norc", "-i"
             };
             String root = rootfsDir.getAbsolutePath();
-            String home = "/root";
             String[] env = new String[] {
                 "ALR_ROOT=" + root,
                 "ALR_LDSO=" + loader.getAbsolutePath(),
                 "ALR_LIBPATH=" + libpath,
                 "ALR_PRELOAD=" + preload.getAbsolutePath(),
                 "ALR_GUEST_EXE=/bin/bash",
-                "HOME=" + home,
-                "USER=arch",
-                "LOGNAME=arch",
-                "HOSTNAME=android",
+                "ALR_FAKEROOT=1",
+                "HOME=/root",
+                "USER=root",
+                "LOGNAME=root",
+                "HOSTNAME=arch-android",
                 "SHELL=/bin/bash",
                 "PWD=/root",
                 "TMPDIR=/tmp",
                 "TERM=xterm-256color",
                 "LANG=C.UTF-8",
                 "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-                "PS1=\\[\\e[1;32m\\]arch@android\\[\\e[0m\\]:\\[\\e[1;34m\\]\\w\\[\\e[0m\\]$ "
+                "PS1=\\[\\e[1;32m\\]root@arch\\[\\e[0m\\]:\\[\\e[1;34m\\]\\w\\[\\e[0m\\]# "
             };
             session = new TerminalSession(loader.getAbsolutePath(), cwd.getAbsolutePath(), args, env, 2000, new SessionClient());
+            terminalView.setVisibility(View.VISIBLE);
             terminalView.attachSession(session);
             terminalView.requestFocus();
-            status.setText("Arch shell aktif • path virtualization dimuat");
+            status.setText("Arch Linux ARM64 aktif • rootfs terverifikasi");
             starting = false;
             showKeyboard();
         } catch (Exception e) {
