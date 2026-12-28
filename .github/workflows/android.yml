@@ -41,6 +41,16 @@ jobs:
             --output app/src/main/res/raw/arch_apk_runtime_full
           echo "$RUNTIME_SHA256  app/src/main/res/raw/arch_apk_runtime_full" | sha256sum --check
 
+      - name: Prepare GLIBC loader as Android native library
+        run: |
+          mkdir -p /tmp/arch-runtime app/src/main/jniLibs/arm64-v8a
+          tar -xzf app/src/main/res/raw/arch_apk_runtime_full -C /tmp/arch-runtime
+          LOADER="$(readlink -f /tmp/arch-runtime/glibc/lib/ld-linux-aarch64.so.1)"
+          test -f "$LOADER"
+          install -m 0755 "$LOADER" app/src/main/jniLibs/arm64-v8a/libarch_loader.so
+          file app/src/main/jniLibs/arm64-v8a/libarch_loader.so
+          sha256sum app/src/main/jniLibs/arm64-v8a/libarch_loader.so
+
       - name: Verify runtime asset before build
         run: |
           test -s app/src/main/res/raw/arch_apk_runtime_full
@@ -58,6 +68,11 @@ jobs:
           ACTUAL_SHA="$(unzip -p "$APK" res/raw/arch_apk_runtime_full | sha256sum | cut -d' ' -f1)"
           echo "PACKAGED_RUNTIME_SHA256=$ACTUAL_SHA"
           test "$ACTUAL_SHA" = "$RUNTIME_SHA256"
+          unzip -l "$APK" | grep -F "lib/arm64-v8a/libarch_loader.so"
+          PACKAGED_LOADER_SHA="$(unzip -p "$APK" lib/arm64-v8a/libarch_loader.so | sha256sum | cut -d' ' -f1)"
+          SOURCE_LOADER_SHA="$(sha256sum app/src/main/jniLibs/arm64-v8a/libarch_loader.so | cut -d' ' -f1)"
+          echo "PACKAGED_LOADER_SHA256=$PACKAGED_LOADER_SHA"
+          test "$PACKAGED_LOADER_SHA" = "$SOURCE_LOADER_SHA"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
