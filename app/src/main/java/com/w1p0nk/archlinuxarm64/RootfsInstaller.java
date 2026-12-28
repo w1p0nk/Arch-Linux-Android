@@ -404,7 +404,7 @@ public final class RootfsInstaller {
             String conf = new String(Files.readAllBytes(pacmanConf.toPath()), StandardCharsets.UTF_8);
             if (!conf.contains("IgnorePkg = linux-aarch64")) {
                 conf = conf.replaceFirst("(?m)^\\[options\\]\\s*$",
-                    "[options]\nIgnorePkg = linux-aarch64\nNoExtract = boot/* usr/lib/modules/* usr/lib/firmware/*");
+                    "[options]\nIgnorePkg = linux-aarch64 linux-aarch64-headers linux-firmware\nNoExtract = boot/* usr/lib/modules/* usr/lib/firmware/*");
                 writeText(pacmanConf, conf);
             }
         }
