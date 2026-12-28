@@ -1294,3 +1294,25 @@ PTY_PIPEFAIL_TEST_PASSED
 **Confirmed:** all four checks passed in this Termux app context. The tested mksh session reported `pipefail` enabled; both pipelines containing a failing command returned nonzero status, including `false | true`; and the all-successful pipeline returned zero.
 
 **Limitations:** this verifies only the three pipeline cases exercised by this mksh/PTY harness. It does not establish behavior for arbitrary pipeline lengths, complex asynchronous pipelines, signal termination, every shell version, or standalone APK operation without Termux.
+
+
+## PTY shell subshell, command substitution, and environment batch (2026-12-28)
+
+A combined test launched the Android `/system/bin/sh -i` (mksh) through a glibc-linked `forkpty()` harness. The harness disabled terminal echo and checked four behaviors:
+
+- A variable assignment inside a subshell did not change the parent shell's variable.
+- Command substitution captured the output of `printf` into a shell variable.
+- An exported variable was visible to a child `sh -c` process.
+- A non-exported shell variable was absent from a child `sh -c` process.
+
+Observed output:
+
+```text
+SUBSHELL_ISOLATION: PASS
+COMMAND_SUBSTITUTION: PASS
+ENV_EXPORT: PASS
+ENV_ISOLATION: PASS
+PTY_SHELL_ENV_BATCH_PASSED
+```
+
+This confirms only the tested behaviors in this mksh/PTY harness. It does not establish compatibility with every shell, every environment-variable edge case, or a standalone Android application.
