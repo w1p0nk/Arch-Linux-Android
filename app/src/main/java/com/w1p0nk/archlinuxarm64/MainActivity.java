@@ -106,14 +106,16 @@ public final class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 File marker = new File(runtimeDir, ".complete");
-                if (!marker.isFile()) {
-                    extractRuntime();
-                }
                 File loader = new File(runtimeDir, "glibc/lib/ld-linux-aarch64.so.1");
                 File testBinary = new File(runtimeDir, "bin/glibc_native_test");
                 File bashBinary = new File(runtimeDir, "bin/bash");
+
+                // Re-extract when an older app version left an incomplete runtime.
+                if (!marker.isFile() || !loader.isFile() || !testBinary.isFile() || !bashBinary.isFile()) {
+                    extractRuntime();
+                }
                 if (!loader.isFile() || !testBinary.isFile() || !bashBinary.isFile()) {
-                    throw new IllegalStateException("Required loader, test executable, or Arch Bash is missing.");
+                    throw new IllegalStateException("Runtime archive is missing the loader, native test executable, or Arch Bash.");
                 }
                 runOnUiThread(() -> {
                     runtimeReady = true;
