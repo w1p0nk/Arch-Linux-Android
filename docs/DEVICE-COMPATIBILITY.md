@@ -1198,3 +1198,21 @@ PTY_CTRL_DLC_TEST_PASSED
 **Confirmed:** in this Termux app context, the shell remained usable after the Ctrl+L byte and executed the following command; Ctrl+C interrupted the foreground `sleep 30` and the shell executed a subsequent command; Ctrl+D on an empty input line caused the interactive shell process to terminate.
 
 **Not confirmed:** the harness did not observe an ANSI escape sequence after Ctrl+L, so it does not establish that the terminal display was visually cleared. The test also does not establish Android keyboard mapping, behavior in other shells or terminal emulators, or standalone APK operation without Termux.
+
+### Verified PTY foreground/background job-control process states (2026-12-28)
+
+A glibc-linked test harness used `forkpty()` to launch Android's `/system/bin/sh` (mksh) interactively. It explicitly enabled monitor mode, then tested a foreground `sleep 120` process through Ctrl+Z, `bg`, `fg`, and Ctrl+C. The harness waited for fresh PTY output at each stage and inspected the process state using `ps`; it also used `kill -0` to check whether the foreground process remained after interruption.
+
+Observed output:
+
+```text
+Ctrl+Z process state: PASS
+bg process state: PASS
+fg and Ctrl+C prompt recovery: PASS
+Foreground process termination: PASS
+PTY_JOB_CONTROL_VERIFY_PASSED
+```
+
+**Confirmed:** in this Termux app context, the tested foreground process entered a stopped state after Ctrl+Z; resumed to a running/sleeping state after `bg`; returned to the foreground with `fg`; and was interrupted by Ctrl+C, after which the shell prompt returned and the process no longer existed according to `kill -0`.
+
+**Limitations:** this verifies one foreground sleep process and one job through this automated mksh/PTY harness. It does not establish job-control behavior for every shell, interactive application, process tree, or terminal emulator, nor standalone APK operation without Termux.
