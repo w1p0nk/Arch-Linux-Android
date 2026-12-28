@@ -1558,3 +1558,19 @@ SCM_CREDENTIALS_BATCH_PASSED
 ```
 
 The receiver enabled SO_PASSCRED and verified the received PID, UID, and GID against the forked client process and the current app UID/GID. This confirms the tested credential-transfer path in this Termux app context. It does not establish behavior for other socket types, namespaces, privilege boundaries, multiple clients, or a standalone Android application.
+
+
+## Automatic SO_PASSCRED Unix socket batch (2026-12-28)
+
+A combined AF_UNIX SOCK_DGRAM socketpair test enabled SO_PASSCRED on the receiver. The client sent an ordinary message with send(), without attaching SCM_CREDENTIALS itself. recvmsg() on the receiver obtained the automatically supplied credentials.
+
+```text
+AUTO_CREDENTIALS_RECEIVED: PASS
+MESSAGE_VERIFICATION: PASS
+CLIENT_PID_MATCH: PASS
+CLIENT_UID_MATCH: PASS
+CLIENT_GID_MATCH: PASS
+PASSCRED_AUTO_BATCH_PASSED
+```
+
+The received PID matched the forked client process, and UID/GID matched the current app process credentials. This confirms automatic credential delivery for this tested socketpair path in the Termux app context. It does not establish behavior for other socket types, namespaces, privilege boundaries, multiple clients, or a standalone Android application.
