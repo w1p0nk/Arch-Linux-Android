@@ -6,7 +6,7 @@ A standalone Android application that runs an Arch Linux ARM64 userspace on an u
 
 - Interactive Arch Bash terminal embedded in the Android app.
 - Full Arch Linux ARM64 root filesystem with persistent files and pacman.
-- XFCE desktop using the Kali Dark GTK/window-manager theme and Flat-Remix-Blue-Dark icons.
+- XFCE desktop using the Kali Dark GTK/window-manager theme and Flat-Remix-Blue-Dark icons, with Thunar, Mousepad, XFCE Terminal, and Chromium.
 - TigerVNC Xvnc supplies a full X11 server; the noVNC client is embedded in the app, so no separate VNC app is required.
 - No Termux, proot, root access, or external Linux app is required by the intended final app.
 - User data and the installed root filesystem remain in app-private storage across app updates.
