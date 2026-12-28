@@ -165,7 +165,7 @@ jobs:
           cp -a /tmp/kali-themes/share/icons /tmp/kali-theme-root/usr/share/
           if [ -d /tmp/kali-themes/share/backgrounds ]; then cp -a /tmp/kali-themes/share/backgrounds /tmp/kali-theme-root/usr/share/; fi
           tar -czf app/src/main/assets/kali-theme.tar.gz -C /tmp/kali-theme-root .
-          tar -tzf app/src/main/assets/kali-theme.tar.gz | grep -E 'Kali-Dark|Kali-xfwm4|Flat-Remix-Blue-Dark'
+          tar -tzf app/src/main/assets/kali-theme.tar.gz | grep -E 'Kali-Dark/xfwm4|Flat-Remix-Blue-Dark'
           ls -lh app/src/main/assets/kali-theme.tar.gz
       - name: Verify runtime before build
         run: |
