@@ -341,14 +341,14 @@ public final class MainActivity extends Activity {
                         "set -eu; " +
                         "printf 'ARCH_BASH_OK\\n'; " +
                         "printf 'BASH_VERSION=%s\\n' \"$BASH_VERSION\"; " +
-                        "values=(arch arm64 android); [[ \"\\u0024{values[0]}\" == arch && \"\\u0024{values[1]}\" == arm64 && \"\\u0024{values[2]}\" == android ]]; printf 'ARRAY_TEST_OK\\n'; " +
-                        "test_fn() { printf function-ok; }; [[ \"\\u0024(test_fn)\" == function-ok ]]; printf 'FUNCTION_TEST_OK\\n'; " +
+                        "values=(arch arm64 android); [[ \"${values[0]}\" == arch && \"${values[1]}\" == arm64 && \"${values[2]}\" == android ]]; printf 'ARRAY_TEST_OK\\n'; " +
+                        "test_fn() { printf function-ok; }; [[ \"$(test_fn)\" == function-ok ]]; printf 'FUNCTION_TEST_OK\\n'; " +
                         "(( 6 * 7 == 42 )); printf 'ARITHMETIC_TEST_OK\\n'; " +
-                        "pipeline_result=\\u0024(printf 'alpha\\\\nbeta\\\\n' | { IFS= read -r first; IFS= read -r second; printf '%s:%s' \"\\u0024first\" \"\\u0024second\"; }); [[ \"\\u0024pipeline_result\" == alpha:beta ]]; printf 'PIPELINE_TEST_OK\\n'; " +
-                        "child_result=\\u0024(( printf child-process-ok )); [[ \"\\u0024child_result\" == child-process-ok ]]; printf 'SUBSHELL_TEST_OK\\n'; " +
-                        "printf 'shell-file-ok\\\\n' > '" + shellTestPath + "'; IFS= read -r file_value < '" + shellTestPath + "'; [[ \"\\u0024file_value\" == shell-file-ok ]]; printf 'FILE_IO_TEST_OK\\n'; " +
-                        "[[ -r /proc/self/status ]]; IFS= read -r proc_line < /proc/self/status; [[ -n \"\\u0024proc_line\" ]]; printf 'PROCFS_TEST_OK\\n'; " +
-                        "cd \"\\u0024PWD\"; [[ -n \"\\u0024PWD\" ]]; printf 'BUILTIN_CD_TEST_OK\\n'; " +
+                        "pipeline_result=$(printf 'alpha\\nbeta\\n' | { IFS= read -r first; IFS= read -r second; printf '%s:%s' \"$first\" \"$second\"; }); [[ \"$pipeline_result\" == alpha:beta ]]; printf 'PIPELINE_TEST_OK\\n'; " +
+                        "child_result=$(printf child-process-ok); [[ \"$child_result\" == child-process-ok ]]; printf 'SUBSHELL_TEST_OK\\n'; " +
+                        "printf 'shell-file-ok\\n' > '" + shellTestPath + "'; IFS= read -r file_value < '" + shellTestPath + "'; [[ \"$file_value\" == shell-file-ok ]]; printf 'FILE_IO_TEST_OK\\n'; " +
+                        "[[ -r /proc/self/status ]]; IFS= read -r proc_line < /proc/self/status; [[ -n \"$proc_line\" ]]; printf 'PROCFS_TEST_OK\\n'; " +
+                        "cd \"$PWD\"; [[ -n \"$PWD\" ]]; printf 'BUILTIN_CD_TEST_OK\\n'; " +
                         "printf 'ARCH_SHELL_SUITE_OK\\n'";
                     builder = new ProcessBuilder(loader.getAbsolutePath(), "--library-path", libraries.getAbsolutePath(),
                         bashBinary.getAbsolutePath(), "-c", shellScript);
