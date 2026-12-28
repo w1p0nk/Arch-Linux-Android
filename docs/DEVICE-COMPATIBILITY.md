@@ -1377,3 +1377,25 @@ PTY_EVENT_BATCH_PASSED
 ```
 
 This confirms these basic readiness-notification paths for pipe descriptors in the test environment. It does not establish scalability, edge-triggered behavior, high descriptor counts, socket/PTY-specific event behavior, or a complete terminal application's event loop.
+
+
+## glibc memory mapping and protection batch (2026-12-28)
+
+A glibc-linked AArch64 test program checked basic anonymous memory mapping operations:
+
+- `mmap()` allocated a two-page private anonymous mapping with read/write permissions.
+- The program wrote a string to the mapping and read it back successfully.
+- `mprotect()` changed the mapping to read-only; the test verified the data remained readable.
+- `munmap()` successfully released the mapping.
+
+Observed output:
+
+```text
+MMAP_ALLOCATION: PASS
+MMAP_WRITE_READ: PASS
+MPROTECT_READ_ONLY: PASS
+MUNMAP_RELEASE: PASS
+MEMORY_BATCH_PASSED
+```
+
+This confirms only the tested basic mapping, read/write, read-only protection, and unmapping operations. It does not test guard pages, protection-fault handling, shared mappings, file-backed mappings, memory pressure, or large allocations.
