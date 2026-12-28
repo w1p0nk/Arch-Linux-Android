@@ -76,6 +76,7 @@ public final class DesktopActivity extends Activity {
         status = new TextView(this);
         status.setText("Menyiapkan server desktop...");
         status.setTextSize(12);
+        status.setTextIsSelectable(true);
         status.setPadding(12, 4, 12, 6);
         root.addView(status, new LinearLayout.LayoutParams(-1, -2));
 
