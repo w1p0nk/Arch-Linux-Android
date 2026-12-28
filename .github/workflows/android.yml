@@ -93,8 +93,10 @@ jobs:
           set -euo pipefail
           git clone --filter=blob:none https://github.com/nwrkbiz/android-xserver.git /tmp/android-xserver
           git -C /tmp/android-xserver checkout 51e907880d4295ee3c381a593c738ca365c066fb
-          mkdir -p app/src/main/java/au/com/darkside app/src/main/assets/licenses
+          mkdir -p app/src/main/java/au/com/darkside app/src/main/assets/licenses app/src/main/res
           cp -a /tmp/android-xserver/library/src/main/java/au/com/darkside/xserver app/src/main/java/au/com/darkside/
+          cp -a /tmp/android-xserver/library/src/main/res/drawable app/src/main/res/
+          sed -i '/^package au.com.darkside.xserver;$/a\\nimport com.w1p0nk.archlinuxarm64.R;' app/src/main/java/au/com/darkside/xserver/Cursor.java
           cp /tmp/android-xserver/LICENSE app/src/main/assets/licenses/ANDROID-XSERVER-MIT.txt
           test -f app/src/main/java/au/com/darkside/xserver/XServer.java
           echo "Embedded Android X11 server sources pinned and copied."
