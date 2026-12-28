@@ -37,6 +37,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 
 public final class ArchTerminalActivity extends Activity {
     private File runtimeDir;
+    private File rootfsDir;
     private TerminalView terminalView;
     private TerminalSession session;
     private TextView status;
@@ -48,6 +49,7 @@ public final class ArchTerminalActivity extends Activity {
         getWindow().setStatusBarColor(Color.rgb(20, 22, 28));
         getWindow().setNavigationBarColor(Color.rgb(20, 22, 28));
         runtimeDir = new File(getFilesDir(), "runtime");
+        rootfsDir = new File(getFilesDir(), "rootfs");
         buildUi();
         prepareRuntime();
     }
@@ -127,11 +129,14 @@ public final class ArchTerminalActivity extends Activity {
             try {
                 File loader = new File(runtimeDir, "glibc/lib/ld-linux-aarch64.so.1");
                 File bash = new File(runtimeDir, "bin/bash");
+                File preload = new File(runtimeDir, "alr/libalr_preload.so");
+                File dlStub = new File(runtimeDir, "glibc/lib/libdl.so.2");
                 File marker = new File(runtimeDir, ".complete");
-                if (!marker.isFile() || !loader.isFile() || !bash.isFile()) extractRuntime();
-                if (!loader.isFile() || !bash.isFile()) throw new IllegalStateException("Runtime Arch tidak lengkap.");
-                File home = new File(getFilesDir(), "home");
-                if (!home.exists() && !home.mkdirs()) throw new IllegalStateException("Tidak bisa membuat HOME.");
+                if (!marker.isFile() || !loader.isFile() || !bash.isFile() || !preload.isFile() || !dlStub.isFile()) extractRuntime();
+                if (!loader.isFile() || !bash.isFile() || !preload.isFile() || !dlStub.isFile()) {
+                    throw new IllegalStateException("Runtime GLIBC/Bash/path-virtualization tidak lengkap.");
+                }
+                prepareMinimalRootfs();
                 runOnUiThread(this::startShell);
             } catch (Exception e) {
                 runOnUiThread(() -> {
@@ -142,38 +147,89 @@ public final class ArchTerminalActivity extends Activity {
         }, "arch-runtime-setup").start();
     }
 
+    private void prepareMinimalRootfs() throws Exception {
+        File marker = new File(rootfsDir, ".arch-rootfs-bootstrap");
+        if (marker.isFile()) return;
+        File bin = new File(rootfsDir, "bin");
+        File etc = new File(rootfsDir, "etc");
+        File home = new File(rootfsDir, "root");
+        File tmp = new File(rootfsDir, "tmp");
+        File usrBin = new File(rootfsDir, "usr/bin");
+        File usrLib = new File(rootfsDir, "usr/lib");
+        File varLib = new File(rootfsDir, "var/lib/pacman");
+        File varCache = new File(rootfsDir, "var/cache/pacman/pkg");
+        for (File dir : new File[] {bin, etc, home, tmp, usrBin, usrLib, varLib, varCache}) {
+            if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("Tidak bisa membuat " + dir);
+        }
+        File sourceBash = new File(runtimeDir, "bin/bash");
+        File targetBash = new File(bin, "bash");
+        if (!targetBash.isFile() && !Files.copy(sourceBash.toPath(), targetBash.toPath()).equals(null)) {
+            // Files.copy returns the target path; this branch only performs the copy.
+        }
+        Os.chmod(targetBash.getAbsolutePath(), 0755);
+        File osRelease = new File(etc, "os-release");
+        try (FileOutputStream out = new FileOutputStream(osRelease)) {
+            out.write("NAME=Arch Linux ARM64\\nID=arch\\nPRETTY_NAME=Arch Linux ARM64 bootstrap\\n".getBytes("UTF-8"));
+        }
+        File passwd = new File(etc, "passwd");
+        try (FileOutputStream out = new FileOutputStream(passwd)) {
+            out.write("root:x:0:0:root:/root:/bin/bash\\narch:x:0:0:Arch user:/root:/bin/bash\\n".getBytes("UTF-8"));
+        }
+        try (FileOutputStream out = new FileOutputStream(marker)) {
+            out.write("bootstrap-only-not-full-arch-rootfs\\n".getBytes("UTF-8"));
+        }
+    }
+
     private void startShell() {
         try {
             File loader = new File(getApplicationInfo().nativeLibraryDir, "libarch_loader.so");
             File libraries = new File(runtimeDir, "glibc/lib");
-            File bash = new File(runtimeDir, "bin/bash");
-            if (!loader.isFile()) throw new IllegalStateException("GLIBC loader tidak ditemukan.");
+            File preload = new File(runtimeDir, "alr/libalr_preload.so");
+            File bash = new File(rootfsDir, "bin/bash");
+            File cwd = new File(rootfsDir, "root");
+            if (!loader.isFile() || !preload.isFile() || !bash.isFile()) {
+                throw new IllegalStateException("Loader, preload, atau Bash tidak ditemukan.");
+            }
+            String libpath = new File(rootfsDir, "usr/lib").getAbsolutePath() + ":"
+                + new File(rootfsDir, "lib").getAbsolutePath() + ":" + libraries.getAbsolutePath();
             Os.chmod(runtimeDir.getAbsolutePath(), 0700);
-            Os.chmod(new File(runtimeDir, "glibc").getAbsolutePath(), 0700);
             Os.chmod(libraries.getAbsolutePath(), 0700);
-            Os.chmod(new File(runtimeDir, "bin").getAbsolutePath(), 0700);
+            Os.chmod(preload.getAbsolutePath(), 0644);
+            Os.chmod(rootfsDir.getAbsolutePath(), 0700);
+            Os.chmod(new File(rootfsDir, "bin").getAbsolutePath(), 0700);
             Os.chmod(bash.getAbsolutePath(), 0755);
+            Os.chmod(cwd.getAbsolutePath(), 0700);
 
             String[] args = new String[] {
-                loader.getAbsolutePath(), "--library-path", libraries.getAbsolutePath(),
+                loader.getAbsolutePath(), "--library-path", libpath,
+                "--inhibit-cache", "--argv0", "/bin/bash",
+                "--preload", preload.getAbsolutePath(),
                 bash.getAbsolutePath(), "--noprofile", "--norc", "-i"
             };
-            String home = new File(getFilesDir(), "home").getAbsolutePath();
+            String root = rootfsDir.getAbsolutePath();
+            String home = "/root";
             String[] env = new String[] {
+                "ALR_ROOT=" + root,
+                "ALR_LDSO=" + loader.getAbsolutePath(),
+                "ALR_LIBPATH=" + libpath,
+                "ALR_PRELOAD=" + preload.getAbsolutePath(),
+                "ALR_GUEST_EXE=/bin/bash",
                 "HOME=" + home,
                 "USER=arch",
                 "LOGNAME=arch",
                 "HOSTNAME=android",
-                "SHELL=" + bash.getAbsolutePath(),
+                "SHELL=/bin/bash",
+                "PWD=/root",
+                "TMPDIR=/tmp",
                 "TERM=xterm-256color",
                 "LANG=C.UTF-8",
-                "PATH=" + new File(runtimeDir, "bin").getAbsolutePath(),
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
                 "PS1=\\[\\e[1;32m\\]arch@android\\[\\e[0m\\]:\\[\\e[1;34m\\]\\w\\[\\e[0m\\]$ "
             };
-            session = new TerminalSession(loader.getAbsolutePath(), home, args, env, 2000, new SessionClient());
+            session = new TerminalSession(loader.getAbsolutePath(), cwd.getAbsolutePath(), args, env, 2000, new SessionClient());
             terminalView.attachSession(session);
             terminalView.requestFocus();
-            status.setText("Arch Bash aktif • HOME tersimpan di penyimpanan aplikasi");
+            status.setText("Arch shell aktif • path virtualization dimuat");
             starting = false;
             showKeyboard();
         } catch (Exception e) {
