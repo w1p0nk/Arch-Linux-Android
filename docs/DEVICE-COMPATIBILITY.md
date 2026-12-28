@@ -1442,3 +1442,29 @@ INOTIFY_BATCH_PASSED
 **Confirmed:** all five tested event categories were detected in this Termux app context: creation, modification, move-from, move-to, and deletion. This demonstrates basic inotify monitoring for the tested directory and operations.
 
 **Limitations:** this does not establish recursive directory watching, event-queue overflow handling, event ordering guarantees beyond this test, monitoring across mount points, behavior under heavy concurrent filesystem activity, or standalone APK operation without Termux.
+
+
+## File locking batch: flock and fcntl (2026-12-28)
+
+A glibc-linked AArch64 test program created a temporary file in Termux's private home directory and used two processes to test lock contention and release.
+
+The test covered:
+
+- `flock(LOCK_EX | LOCK_NB)`: the child opened the same file independently and verified that a conflicting exclusive lock was rejected while the parent held its lock.
+- `flock(LOCK_UN)`: after the parent released its lock, the child successfully acquired the exclusive lock.
+- `fcntl(F_SETLK)` write lock: the child verified that a conflicting record lock was rejected while the parent held the lock.
+- `fcntl(F_UNLCK)`: after the parent released the record lock, the child successfully acquired it.
+
+Observed output:
+
+```text
+FLOCK_CONTENTION: PASS
+FLOCK_RELEASE: PASS
+FCNTL_CONTENTION: PASS
+FCNTL_RELEASE: PASS
+FILE_LOCK_BATCH_PASSED
+```
+
+**Confirmed:** all four tested lock-contention and lock-release checks passed between the parent and child processes in this Termux app context.
+
+**Limitations:** this tests only one local temporary file, two processes, exclusive nonblocking locks, and the specific `flock`/`fcntl` operations above. It does not establish shared-lock behavior, blocking lock waits, lock inheritance edge cases, network filesystems, cross-app access, or standalone APK operation without Termux.
