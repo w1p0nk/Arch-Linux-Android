@@ -1681,3 +1681,23 @@ SOCKET_10CLIENTS_BATCH_PASSED
 **Confirmed:** all five checks passed in this Termux app context. Ten child clients started, ten connections were accepted, ten distinct client messages were verified, ten acknowledgements were sent, and all ten clients exited successfully after validating their replies.
 
 **Limitations:** this verifies one batch of ten local clients using a pathname-based stream socket and small fixed-size messages. The server accepts the connections and then processes each request/reply sequentially; this is not a test of parallel request processing. It does not establish maximum client capacity, sustained/high-load behavior, fairness, partial-I/O behavior under stress, timeout/retry policy, disconnect handling, many simultaneous application instances, or standalone APK operation.
+
+
+## Unix domain stream socket 20-client batch (2026-12-28)
+
+A glibc-linked AArch64 test program created a pathname-based AF_UNIX SOCK_STREAM server in Termux's private home directory and forked twenty client processes. A pipe released the clients together. Each client connected, sent a distinct fixed-size message containing its client ID, received an acknowledgement containing the same ID, and exited successfully only if the acknowledgement matched. The server accepted twenty connections, verified unique client IDs, and sent the corresponding acknowledgements.
+
+Observed output:
+
+```text
+TWENTY_CLIENTS_STARTED: PASS
+TWENTY_CONNECTIONS_ACCEPTED: PASS
+TWENTY_MESSAGES_VERIFIED: PASS
+TWENTY_REPLIES_SENT: PASS
+TWENTY_CLIENTS_COMPLETED: PASS
+SOCKET_20CLIENTS_BATCH_PASSED
+```
+
+**Confirmed:** all five checks passed in this Termux app context. Twenty child clients started, twenty connections were accepted, twenty distinct client messages were verified, twenty acknowledgements were sent, and all twenty clients exited successfully after validating their replies.
+
+**Limitations:** this verifies one batch of twenty local clients using a pathname-based stream socket and small fixed-size messages. The server accepts the connections and then processes each request/reply sequentially; this is not a test of parallel request processing. It does not establish maximum client capacity, sustained/high-load behavior, fairness, partial-I/O behavior under stress, timeout/retry policy, disconnect handling, many simultaneous application instances, or standalone APK operation.
