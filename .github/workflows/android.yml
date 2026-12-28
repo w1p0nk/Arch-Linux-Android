@@ -43,12 +43,18 @@ jobs:
           cp -a /tmp/alr-source/runtime/alr/src/common/. /tmp/alr-build/src/common/
           cp -a /tmp/alr-source/runtime/alr/src/preload/. /tmp/alr-build/src/preload/
           cp /tmp/alr-source/runtime/alr/scripts/build-preload.sh /tmp/alr-build/build-preload.sh
-          curl --fail --location --retry 3 https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz -o /tmp/zig.tar.xz
-          echo "70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00  /tmp/zig.tar.xz" | sha256sum --check
-          tar -xJf /tmp/zig.tar.xz -C /tmp
-          ZIG=/tmp/zig-x86_64-linux-0.16.0/zig OUT=/tmp/alr-build/libalr_preload.so bash /tmp/alr-build/build-preload.sh
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu
+          aarch64-linux-gnu-gcc --version
+          aarch64-linux-gnu-gcc -shared -fPIC -O2 -D_GNU_SOURCE \\
+            -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fno-stack-protector \\
+            -fvisibility=default -Wall -Wextra -Wno-error \\
+            -I /tmp/alr-build/src/common -Wl,-soname,libalr_preload.so \\
+            -Wl,--build-id=none \\
+            -o /tmp/alr-build/libalr_preload.so \\
+            /tmp/alr-build/src/preload/alr_preload.c /tmp/alr-build/src/common/alr_elf.c -ldl
+          aarch64-linux-gnu-readelf -d /tmp/alr-build/libalr_preload.so | grep NEEDED
           cp /tmp/alr-build/libalr_preload.so app/src/main/assets/linux/
-          cp /tmp/alr-build/libdl.so.2 app/src/main/assets/linux/
           cp /tmp/alr-source/runtime/alr/LICENSE app/src/main/assets/licenses/ALR-MIT.txt
           sha256sum app/src/main/assets/linux/libalr_preload.so app/src/main/assets/linux/libdl.so.2
       - name: Download GLIBC runtime and prepare Arch Bash
@@ -97,7 +103,7 @@ jobs:
           done
           mkdir -p /tmp/arch-runtime/alr
           cp app/src/main/assets/linux/libalr_preload.so /tmp/arch-runtime/alr/
-          cp app/src/main/assets/linux/libdl.so.2 /tmp/arch-runtime/glibc/lib/
+          test -e /tmp/arch-runtime/glibc/lib/libdl.so.2
           tar -czf app/src/main/res/raw/arch_apk_runtime_full -C /tmp/arch-runtime .
           RUNTIME_SHA256="$(sha256sum app/src/main/res/raw/arch_apk_runtime_full | cut -d' ' -f1)"
           echo "RUNTIME_SHA256=$RUNTIME_SHA256" >> "$GITHUB_ENV"
