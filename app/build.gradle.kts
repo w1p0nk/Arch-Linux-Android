@@ -29,4 +29,6 @@ dependencies {
     implementation("com.termux.termux-app:terminal-view:0.118.0")
     implementation("org.bouncycastle:bcprov-jdk18on:1.80")
     implementation("org.bouncycastle:bcpg-jdk18on:1.80")
+    implementation("org.java-websocket:Java-WebSocket:1.5.6")
+    implementation("org.nanohttpd:nanohttpd:2.3.1")
 }
