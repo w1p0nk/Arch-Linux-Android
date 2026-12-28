@@ -2,25 +2,302 @@ package com.w1p0nk.archlinuxarm64;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.system.Os;
 import android.view.Gravity;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
+import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.concurrent.TimeUnit;
+
 public final class MainActivity extends Activity {
+    private TextView statusView;
+    private TextView outputView;
+    private Button testButton;
+    private File runtimeDir;
+    private boolean runtimeReady = false;
+    private boolean busy = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        TextView message = new TextView(this);
-        message.setText(
-            "Arch Linux ARM64\n\n" +
-            "Android prototype 0.1.0\n\n" +
-            "The app shell is ready.\n" +
-            "Linux runtime integration is the next stage."
-        );
-        message.setTextSize(18);
-        message.setGravity(Gravity.CENTER);
-        message.setPadding(32, 32, 32, 32);
+        runtimeDir = new File(getFilesDir(), "runtime");
+        buildUi();
+        prepareRuntime();
+    }
 
-        setContentView(message);
+    private void buildUi() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(24, 28, 24, 24);
+
+        TextView title = new TextView(this);
+        title.setText("Arch Linux ARM64");
+        title.setTextSize(25);
+        title.setGravity(Gravity.CENTER);
+        root.addView(title, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText("Standalone runtime prototype 0.2.0");
+        subtitle.setTextSize(14);
+        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setPadding(0, 8, 0, 20);
+        root.addView(subtitle, new LinearLayout.LayoutParams(-1, -2));
+
+        statusView = new TextView(this);
+        statusView.setText("Preparing GLIBC runtime...");
+        statusView.setTextSize(16);
+        statusView.setPadding(4, 12, 4, 12);
+        root.addView(statusView, new LinearLayout.LayoutParams(-1, -2));
+
+        testButton = new Button(this);
+        testButton.setText("Run native GLIBC test");
+        testButton.setEnabled(false);
+        testButton.setOnClickListener(v -> runNativeTest());
+        root.addView(testButton, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView outputTitle = new TextView(this);
+        outputTitle.setText("Runtime output");
+        outputTitle.setTextSize(16);
+        outputTitle.setPadding(4, 18, 4, 8);
+        root.addView(outputTitle, new LinearLayout.LayoutParams(-1, -2));
+
+        outputView = new TextView(this);
+        outputView.setTextIsSelectable(true);
+        outputView.setTextSize(13);
+        outputView.setPadding(12, 12, 12, 12);
+        outputView.setText("Waiting for runtime preparation.");
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(outputView);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        setContentView(root);
+    }
+
+    private void prepareRuntime() {
+        if (busy) return;
+        busy = true;
+        statusView.setText("Extracting GLIBC 2.44 into app-private storage...");
+        outputView.setText("The runtime is stored inside this app. No Termux or proot path is used.");
+
+        new Thread(() -> {
+            try {
+                File marker = new File(runtimeDir, ".complete");
+                if (!marker.isFile()) {
+                    extractRuntime();
+                }
+                File loader = new File(runtimeDir, "glibc/lib/ld-linux-aarch64.so.1");
+                File testBinary = new File(runtimeDir, "bin/glibc_native_test");
+                if (!loader.isFile() || !testBinary.isFile()) {
+                    throw new IllegalStateException("Required loader or test executable is missing.");
+                }
+                runOnUiThread(() -> {
+                    runtimeReady = true;
+                    busy = false;
+                    statusView.setText("GLIBC 2.44 extracted successfully.");
+                    outputView.setText("Runtime location:\n" + runtimeDir.getAbsolutePath()
+                        + "\n\nLoader: found\nNative test executable: found\n\n"
+                        + "Press the button to test execution inside this Android app.");
+                    testButton.setEnabled(true);
+                });
+            } catch (Exception e) {
+                showError("Runtime extraction failed", e);
+            }
+        }, "runtime-extractor").start();
+    }
+
+    private void extractRuntime() throws Exception {
+        File staging = new File(getFilesDir(), "runtime-staging");
+        deleteTree(staging.toPath());
+        if (!staging.mkdirs() && !staging.isDirectory()) {
+            throw new IllegalStateException("Cannot create staging directory.");
+        }
+
+        long extractedBytes = 0;
+        byte[] buffer = new byte[32768];
+
+        try (InputStream asset = getAssets().open("arch-apk-runtime-full.tar.gz");
+             GzipCompressorInputStream gzip = new GzipCompressorInputStream(asset);
+             TarArchiveInputStream tar = new TarArchiveInputStream(gzip)) {
+
+            TarArchiveEntry entry;
+            while ((entry = tar.getNextTarEntry()) != null) {
+                String name = entry.getName();
+                Path relative = new File(name).toPath().normalize();
+                if (relative.isAbsolute() || relative.startsWith("..")) {
+                    throw new SecurityException("Unsafe archive path: " + name);
+                }
+
+                Path destination = staging.toPath().resolve(relative).normalize();
+                if (!destination.startsWith(staging.toPath())) {
+                    throw new SecurityException("Archive path escaped runtime directory.");
+                }
+
+                Path parent = destination.getParent();
+                if (parent != null) Files.createDirectories(parent);
+                if (parent != null && !parent.toRealPath().startsWith(staging.toPath().toRealPath())) {
+                    throw new SecurityException("Archive parent escaped runtime directory.");
+                }
+
+                if (entry.isDirectory()) {
+                    Files.createDirectories(destination);
+                    continue;
+                }
+
+                if (entry.isSymbolicLink()) {
+                    String linkName = entry.getLinkName();
+                    Path target = new File(linkName).toPath();
+                    if (target.isAbsolute()) target = staging.toPath().resolve(target.toString().substring(1));
+                    else target = destination.getParent().resolve(target);
+                    target = target.normalize();
+                    if (!target.startsWith(staging.toPath())) {
+                        throw new SecurityException("Unsafe symbolic link: " + name);
+                    }
+                    Files.deleteIfExists(destination);
+                    Os.symlink(target.toString(), destination.toString());
+                    continue;
+                }
+
+                if (entry.isFile()) {
+                    if (entry.getSize() > 0) {
+                        extractedBytes += entry.getSize();
+                        if (extractedBytes > 512L * 1024L * 1024L) {
+                            throw new IllegalStateException("Runtime archive exceeds 512 MB extraction limit.");
+                        }
+                    }
+                    try (FileOutputStream out = new FileOutputStream(destination.toFile())) {
+                        int count;
+                        while ((count = tar.read(buffer)) != -1) out.write(buffer, 0, count);
+                    }
+                    Os.chmod(destination.toString(), entry.getMode() & 0777);
+                }
+            }
+        }
+
+        File marker = new File(staging, ".complete");
+        try (FileOutputStream out = new FileOutputStream(marker)) {
+            out.write("glibc-2.44-runtime-ready\n".getBytes("UTF-8"));
+        }
+
+        deleteTree(runtimeDir.toPath());
+        if (!staging.renameTo(runtimeDir)) {
+            throw new IllegalStateException("Could not activate extracted runtime.");
+        }
+    }
+
+    private void runNativeTest() {
+        if (!runtimeReady || busy) return;
+        busy = true;
+        testButton.setEnabled(false);
+        statusView.setText("Running Arch-built ARM64 executable...");
+        outputView.setText("Starting GLIBC 2.44 dynamic loader...");
+
+        new Thread(() -> {
+            StringBuilder log = new StringBuilder();
+            Process process = null;
+            try {
+                File loader = new File(runtimeDir, "glibc/lib/ld-linux-aarch64.so.1");
+                File libraries = new File(runtimeDir, "glibc/lib");
+                File binary = new File(runtimeDir, "bin/glibc_native_test");
+
+                ProcessBuilder builder = new ProcessBuilder(
+                    loader.getAbsolutePath(),
+                    "--library-path", libraries.getAbsolutePath(),
+                    binary.getAbsolutePath()
+                );
+                builder.directory(runtimeDir);
+                builder.redirectErrorStream(true);
+                process = builder.start();
+
+                final Process running = process;
+                Thread reader = new Thread(() -> {
+                    try (BufferedReader in = new BufferedReader(
+                            new InputStreamReader(running.getInputStream()))) {
+                        String line;
+                        while ((line = in.readLine()) != null) {
+                            synchronized (log) { log.append(line).append('\n'); }
+                            String snapshot;
+                            synchronized (log) { snapshot = log.toString(); }
+                            final String shown = snapshot;
+                            runOnUiThread(() -> outputView.setText(shown));
+                        }
+                    } catch (Exception readError) {
+                        synchronized (log) {
+                            log.append("\n[Output reader] ").append(readError).append('\n');
+                        }
+                    }
+                }, "runtime-output-reader");
+                reader.start();
+
+                boolean finished = process.waitFor(20, TimeUnit.SECONDS);
+                if (!finished) {
+                    process.destroyForcibly();
+                    throw new IllegalStateException("Native test timed out after 20 seconds.");
+                }
+                reader.join(2000);
+                int exitCode = process.exitValue();
+                String result = log.toString();
+                final String shown = result + "\nEXIT_CODE=" + exitCode;
+                runOnUiThread(() -> {
+                    busy = false;
+                    testButton.setEnabled(true);
+                    outputView.setText(shown);
+                    if (exitCode == 0 && result.contains("GLIBC_NATIVE_OK")) {
+                        statusView.setText("PASS: GLIBC executable ran inside the APK process.");
+                    } else {
+                        statusView.setText("Test completed, but runtime execution needs investigation.");
+                    }
+                });
+            } catch (Exception e) {
+                if (process != null) process.destroyForcibly();
+                showError("Native execution failed", e);
+            }
+        }, "native-runtime-test").start();
+    }
+
+    private void showError(String heading, Exception error) {
+        runOnUiThread(() -> {
+            busy = false;
+            runtimeReady = false;
+            statusView.setText(heading);
+            outputView.setText(error.toString());
+            testButton.setEnabled(false);
+        });
+    }
+
+    private static void deleteTree(Path root) throws Exception {
+        if (!Files.exists(root)) return;
+        Files.walkFileTree(root, new SimpleFileVisitor<Path>() {
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs)
+                    throws java.io.IOException {
+                Files.deleteIfExists(file);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult postVisitDirectory(Path dir, java.io.IOException error)
+                    throws java.io.IOException {
+                if (error != null) throw error;
+                Files.deleteIfExists(dir);
+                return FileVisitResult.CONTINUE;
+            }
+        });
     }
 }
