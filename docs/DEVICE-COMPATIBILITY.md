@@ -1486,3 +1486,21 @@ ASYNC_SOCKET_BATCH_PASSED
 **Confirmed:** the tested local Unix-domain stream-socket connection, request/reply exchange, and `poll()` readiness checks succeeded between parent and child processes in this Termux app context. The listening socket and accepted peer were configured nonblocking.
 
 **Limitations:** this is one local stream-socket exchange between two processes. It does not establish behavior for datagram or abstract-namespace sockets, many simultaneous clients, partial reads/writes, disconnect/error recovery, high load, or standalone APK operation without Termux.
+
+
+## Unix domain datagram socket batch (2026-12-28)
+
+A glibc-linked AArch64 test program created a local `AF_UNIX` datagram socket bound to a pathname in Termux's private home directory. A child process created and bound its own client socket, sent a request to the server using `sendto()`, and waited for a reply using `recvfrom()`. The parent received the request with `recvfrom()`, verified its contents, and sent a reply to the sender address with `sendto()`.
+
+Observed output:
+
+```text
+DGRAM_REQUEST_RECEIVED: PASS
+DGRAM_REPLY_DELIVERED: PASS
+DGRAM_CLIENT_VERIFICATION: PASS
+UNIX_DGRAM_BATCH_PASSED
+```
+
+**Confirmed:** the tested local Unix-domain datagram request/reply exchange succeeded between parent and child processes in this Termux app context. The server received the expected request, sent the reply to the client's bound pathname, and the client verified the reply contents.
+
+**Limitations:** this tests one local datagram exchange between two processes using pathname-based sockets. It does not establish abstract-namespace sockets, multiple clients, packet loss/retry behavior, queue limits, nonblocking datagram operation, credential passing, or standalone APK operation without Termux.
