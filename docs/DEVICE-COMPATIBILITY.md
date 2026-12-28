@@ -1735,3 +1735,20 @@ SOCKET_100CLIENTS_BATCH_PASSED
 ```
 
 This confirms the tested 100 client processes could establish local socket connections and complete an ID-matched request/reply exchange in the Termux app context using the extracted glibc runtime. The server accepted the connections and processed request/reply exchanges sequentially; this does not demonstrate parallel request processing, maximum capacity, sustained load, or standalone APK behavior. The result is limited to this test harness and environment.
+
+## Unix domain stream socket: 200 concurrent client connections (2026-12-28)
+
+A standalone glibc test program started 200 client processes and released them to connect to one local pathname-based AF_UNIX SOCK_STREAM server. The server accepted all 200 connections, read and verified each client's unique ID, and sent a matching acknowledgement. Each client verified its acknowledgement and exited successfully.
+
+Observed output:
+
+```text
+TWO_HUNDRED_CLIENTS_STARTED: PASS
+TWO_HUNDRED_CONNECTIONS_ACCEPTED: PASS
+TWO_HUNDRED_MESSAGES_VERIFIED: PASS
+TWO_HUNDRED_REPLIES_SENT: PASS
+TWO_HUNDRED_CLIENTS_COMPLETED: PASS
+SOCKET_200CLIENTS_BATCH_PASSED
+```
+
+This confirms the tested 200 client processes could establish local socket connections and complete an ID-matched request/reply exchange in the Termux app context using the extracted glibc runtime. The server accepted the connections and processed request/reply exchanges sequentially; this does not demonstrate parallel request processing, maximum capacity, sustained load, or standalone APK behavior. The result is limited to this test harness and environment.
