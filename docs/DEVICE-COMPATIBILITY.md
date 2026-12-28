@@ -1179,3 +1179,22 @@ PTY_HISTORY_VERIFIED_TEST_PASSED
 **Confirmed:** the combined interactive history-navigation/search sequence caused the expected commands to execute and write the expected marker counts in this Termux app context. The test provides evidence of real command execution rather than merely detecting command text in PTY output.
 
 **Limitations:** Ctrl+P, Ctrl+N, and Ctrl+R were exercised in one combined sequence, not as isolated independent tests. The marker counts validate the overall sequence but do not independently attribute each repeated execution to a particular key. This does not verify persistent history across separate shell sessions, history-file configuration, alternate shells, Android keyboard mapping, or standalone APK operation without Termux.
+
+
+### Interactive mksh Ctrl+L, Ctrl+C, and Ctrl+D checks (2026-12-28)
+
+A glibc-linked test harness used `forkpty()` to launch Android's `/system/bin/sh` (mksh) interactively. The child disabled terminal ECHO. In one run, the parent sent Ctrl+L followed by a command that printed a marker, started a foreground `sleep 30` and sent Ctrl+C, then sent Ctrl+D on an empty command line. The revised harness continuously captured PTY output while checking the command markers and child-process termination.
+
+Observed output:
+
+```text
+Ctrl+L command execution: PASS
+Ctrl+L emitted ANSI escape: NO
+Ctrl+C prompt recovery: PASS
+Ctrl+D shell termination: PASS
+PTY_CTRL_DLC_TEST_PASSED
+```
+
+**Confirmed:** in this Termux app context, the shell remained usable after the Ctrl+L byte and executed the following command; Ctrl+C interrupted the foreground `sleep 30` and the shell executed a subsequent command; Ctrl+D on an empty input line caused the interactive shell process to terminate.
+
+**Not confirmed:** the harness did not observe an ANSI escape sequence after Ctrl+L, so it does not establish that the terminal display was visually cleared. The test also does not establish Android keyboard mapping, behavior in other shells or terminal emulators, or standalone APK operation without Termux.
