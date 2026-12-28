@@ -34,15 +34,14 @@ jobs:
       - name: Build guest path-virtualization preload
         run: |
           set -euo pipefail
-          ALR_COMMIT=bf2c883b3776acc09e6636ffa5d59177290181df
-          git clone --filter=blob:none --no-checkout https://github.com/Meapri/android-on-linux.git /tmp/alr-source
-          git -C /tmp/alr-source sparse-checkout init --cone
-          git -C /tmp/alr-source sparse-checkout set runtime/alr/src/common runtime/alr/src/preload runtime/alr/scripts runtime/alr/LICENSE
-          git -C /tmp/alr-source checkout "$ALR_COMMIT"
+          ALR_BASE=https://raw.githubusercontent.com/Meapri/android-on-linux/bf2c883b3776acc09e6636ffa5d59177290181df/runtime/alr
           mkdir -p /tmp/alr-build/src/common /tmp/alr-build/src/preload app/src/main/assets/linux app/src/main/assets/licenses
-          cp -a /tmp/alr-source/runtime/alr/src/common/. /tmp/alr-build/src/common/
-          cp -a /tmp/alr-source/runtime/alr/src/preload/. /tmp/alr-build/src/preload/
-          cp /tmp/alr-source/runtime/alr/scripts/build-preload.sh /tmp/alr-build/build-preload.sh
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 120 "$ALR_BASE/src/preload/alr_preload.c" -o /tmp/alr-build/src/preload/alr_preload.c
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 120 "$ALR_BASE/src/common/alr_elf.c" -o /tmp/alr-build/src/common/alr_elf.c
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 120 "$ALR_BASE/src/common/alr_elf.h" -o /tmp/alr-build/src/common/alr_elf.h
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 120 "$ALR_BASE/src/common/alr_path_rule.h" -o /tmp/alr-build/src/common/alr_path_rule.h
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 120 "$ALR_BASE/src/common/alr_resolv_proto.h" -o /tmp/alr-build/src/common/alr_resolv_proto.h
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 120 "$ALR_BASE/LICENSE" -o app/src/main/assets/licenses/ALR-MIT.txt
           sudo apt-get update
           sudo apt-get install -y gcc-aarch64-linux-gnu
           aarch64-linux-gnu-gcc --version
