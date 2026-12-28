@@ -216,6 +216,18 @@ public final class MainActivity extends Activity {
                 File libraries = new File(runtimeDir, "glibc/lib");
                 File binary = new File(runtimeDir, "bin/glibc_native_test");
 
+                // Ensure the extracted ELF files and their parent directories are executable.
+                Os.chmod(runtimeDir.getAbsolutePath(), 0700);
+                Os.chmod(new File(runtimeDir, "glibc").getAbsolutePath(), 0700);
+                Os.chmod(libraries.getAbsolutePath(), 0700);
+                Os.chmod(new File(runtimeDir, "bin").getAbsolutePath(), 0700);
+                Os.chmod(loader.getAbsolutePath(), 0755);
+                Os.chmod(binary.getAbsolutePath(), 0755);
+                synchronized (log) {
+                    log.append("LOADER_CAN_EXECUTE=").append(loader.canExecute()).append('\\n');
+                    log.append("TEST_BINARY_CAN_EXECUTE=").append(binary.canExecute()).append('\\n');
+                }
+
                 ProcessBuilder builder = new ProcessBuilder(
                     loader.getAbsolutePath(),
                     "--library-path", libraries.getAbsolutePath(),
@@ -274,10 +286,9 @@ public final class MainActivity extends Activity {
     private void showError(String heading, Exception error) {
         runOnUiThread(() -> {
             busy = false;
-            runtimeReady = false;
             statusView.setText(heading);
             outputView.setText(error.toString());
-            testButton.setEnabled(false);
+            testButton.setEnabled(runtimeReady);
         });
     }
 
