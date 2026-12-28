@@ -1275,3 +1275,22 @@ PTY_EXIT_STATUS_BATCH_PASSED
 **Confirmed:** all six checks passed in this Termux app context with terminal ECHO disabled. The tested shell reported the expected basic command statuses, used the final pipeline command's status for the tested pipelines, preserved the tested child exit status, returned the background child's status through `wait`, and continued executing commands after `false`.
 
 **Limitations:** this verifies only the commands and status cases exercised by this mksh/PTY harness. It does not establish all shell exit-status rules, `pipefail` behavior, signal-derived statuses, nested pipelines, complex asynchronous job trees, other shells, or standalone APK operation without Termux.
+
+
+### PTY mksh pipeline `pipefail` behavior (2026-12-28)
+
+A glibc-linked test harness used `forkpty()` to launch Android's `/system/bin/sh` (mksh) interactively. The child disabled terminal ECHO before executing the shell. The test enabled `pipefail`, checked that the option appeared in the shell's option listing, and ran three pipelines: `false | true`, `true | false`, and `true | true`. It checked each resulting status and emitted a distinct marker.
+
+Observed output:
+
+```text
+PIPEFAIL_OPTION_ENABLED: PASS
+PIPEFAIL_FIRST_COMMAND_PASS: PASS
+PIPEFAIL_LAST_COMMAND_PASS: PASS
+PIPEFAIL_SUCCESS_PASS: PASS
+PTY_PIPEFAIL_TEST_PASSED
+```
+
+**Confirmed:** all four checks passed in this Termux app context. The tested mksh session reported `pipefail` enabled; both pipelines containing a failing command returned nonzero status, including `false | true`; and the all-successful pipeline returned zero.
+
+**Limitations:** this verifies only the three pipeline cases exercised by this mksh/PTY harness. It does not establish behavior for arbitrary pipeline lengths, complex asynchronous pipelines, signal termination, every shell version, or standalone APK operation without Termux.
