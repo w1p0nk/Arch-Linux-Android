@@ -66,8 +66,8 @@ The following checks were performed from the ordinary Termux shell, outside the 
 - pacman operations, package scripts, broader syscall compatibility, and long-running stability.
 - Mount, chroot, namespaces, desktop/GUI support, and kernel features requiring Android privileges.
 
-No APK project skeleton or APK build has been completed yet. The tests above establish runtime feasibility in Termux's app context, not completion of the standalone Android application.
+A minimal Android Gradle project skeleton and GitHub Actions debug-APK workflow have now been added. The workflow run has not yet been confirmed, and no APK artifact has been verified or installed. The tests above establish runtime feasibility in Termux's app context, not completion of the standalone Android application.
 
 ## Next step
 
-Create a minimal Android APK prototype with a stable application ID, then repeat the GLIBC 2.44 execution test from that APK's own private app directory.
+Confirm the first GitHub Actions debug-APK build, install the APK, then repeat the GLIBC 2.44 execution test from that APK's own private app directory.
