@@ -313,7 +313,7 @@ public final class MainActivity extends Activity {
                 if (bashTest) {
                     builder = new ProcessBuilder(loader.getAbsolutePath(), "--library-path", libraries.getAbsolutePath(),
                         bashBinary.getAbsolutePath(), "-c",
-                        "printf 'ARCH_BASH_OK\\n'; printf 'BASH_VERSION=%s\\n' \"$BASH_VERSION\"; printf 'BASH_PID=%s\\n' \"$\"");
+                        "printf 'ARCH_BASH_OK\\n'; printf 'BASH_VERSION=%s\\n' \"$BASH_VERSION\"");
                 } else {
                     builder = new ProcessBuilder(loader.getAbsolutePath(), "--library-path", libraries.getAbsolutePath(), binary.getAbsolutePath());
                 }
