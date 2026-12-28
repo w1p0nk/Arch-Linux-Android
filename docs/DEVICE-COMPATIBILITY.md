@@ -1864,3 +1864,23 @@ EVENT_LOOP_BATCH_PASSED
 **Confirmed:** all three event sources were observed and consumed through the same epoll event loop in this test run. The tested combination of epoll, inotify, timerfd, and eventfd worked for this glibc-linked process under the Termux Android application UID.
 
 **Limitations:** this was a small, single-process event-loop proof of concept with one event from each source. It does not establish sustained event throughput, race-free handling under concurrent load, exhaustive error handling, standalone APK operation, or compatibility of a complete Arch Linux userspace. The test was run from Termux, not from the proposed independent Android app.
+
+
+## epoll batch with 64 file descriptors (2026-12-28)
+
+A glibc-linked AArch64 test program was compiled against the manually extracted glibc 2.44 runtime and executed from the ordinary Termux shell on the Android host (not inside Arch/proot). The program created one epoll instance, registered 64 pipe read ends, wrote a distinct one-byte value to each pipe, and used epoll_wait() to collect and verify the readiness events and corresponding data.
+
+Observed output:
+
+```text
+EPOLL_REGISTER_64: PASS
+WRITE_64_PIPES: PASS
+EVENTS_IN_FIRST_WAIT: 64
+FIRST_BATCH_EVENTS_VERIFIED: 64
+ALL_64_EVENTS_VERIFIED: PASS (64/64)
+EPOLL_MANYFD_BATCH_PASSED
+```
+
+**Confirmed:** all 64 pipe descriptors were registered successfully; all 64 writes succeeded; the first epoll_wait() returned 64 events; and all 64 event identifiers and payload bytes were verified successfully in that first batch.
+
+**Limitations:** this is one controlled test with 64 pipe descriptors and one event per descriptor. It does not establish the maximum descriptor or event capacity, sustained throughput, behavior under concurrent descriptor changes, edge-triggered operation, or standalone APK compatibility. The test was run from Termux using the extracted glibc runtime, not from the proposed independent Android app.
