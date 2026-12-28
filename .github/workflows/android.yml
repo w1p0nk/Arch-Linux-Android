@@ -139,7 +139,7 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 "https://gitlab.com/kalilinux/packages/kali-themes/-/archive/kali/2026.2.0/kali-themes-kali-2026.2.0.tar.gz" -o /tmp/kali-themes.tar.gz
-          mkdir -p /tmp/kali-themes /tmp/kali-theme-root/usr/share app/src/main/assets
+          mkdir -p /tmp/kali-themes /tmp/kali-theme-root/usr/share app/src/main/res/raw
           tar -xzf /tmp/kali-themes.tar.gz -C /tmp/kali-themes --strip-components=1
           test -d /tmp/kali-themes/share/themes
           test -d /tmp/kali-themes/share/icons
@@ -147,8 +147,8 @@ jobs:
           cp -a /tmp/kali-themes/share/icons /tmp/kali-theme-root/usr/share/
           if [ -d /tmp/kali-themes/share/backgrounds ]; then cp -a /tmp/kali-themes/share/backgrounds /tmp/kali-theme-root/usr/share/; fi
           tar -czf app/src/main/res/raw/kali_theme -C /tmp/kali-theme-root .
-          tar -tzf app/src/main/assets/kali-theme.tar.gz | grep -E 'Kali-Dark/xfwm4|Flat-Remix-Blue-Dark'
-          ls -lh app/src/main/assets/kali-theme.tar.gz
+          tar -tzf app/src/main/res/raw/kali_theme | grep -E 'Kali-Dark/xfwm4|Flat-Remix-Blue-Dark'
+          ls -lh app/src/main/res/raw/kali_theme
       - name: Verify runtime before build
         run: |
           test -s app/src/main/res/raw/arch_apk_runtime_full
