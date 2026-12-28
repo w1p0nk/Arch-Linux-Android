@@ -57,7 +57,7 @@ public final class DesktopInstaller {
             "/usr/bin/bash",
             Arrays.asList("--noprofile", "--norc", "-c", command),
             true, "root", "/root", new File(rootfsDir, "root"), null);
-        Process process = builder.start();
+        java.lang.Process process = builder.start();
         File logFile = new File(rootfsDir, "var/log/arch-android-desktop-install.log");
         File logParent = logFile.getParentFile();
         if (logParent != null && !logParent.exists()) logParent.mkdirs();
