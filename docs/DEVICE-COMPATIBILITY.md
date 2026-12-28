@@ -1316,3 +1316,25 @@ PTY_SHELL_ENV_BATCH_PASSED
 ```
 
 This confirms only the tested behaviors in this mksh/PTY harness. It does not establish compatibility with every shell, every environment-variable edge case, or a standalone Android application.
+
+
+## glibc process signal batch (2026-12-28)
+
+A native glibc-linked AArch64 test program ran on the Android host and checked four process-signal behaviors:
+
+- A child process terminated by `SIGTERM`; the parent verified termination using `waitpid()` and `WTERMSIG()`.
+- A child process terminated by `SIGKILL`; the parent verified termination using `waitpid()` and `WTERMSIG()`.
+- The parent received a `SIGCHLD` notification after a child exited.
+- The parent collected the child's normal exit status (`23`) using `waitpid()`.
+
+Observed output:
+
+```text
+SIGTERM_HANDLING: PASS
+SIGKILL_HANDLING: PASS
+SIGCHLD_NOTIFICATION: PASS
+SIGCHLD_WAIT_STATUS: PASS
+PTY_SIGNAL_BATCH_PASSED
+```
+
+This confirms the tested signal delivery, notification, and wait-status behaviors for these small processes. It does not establish every signal interaction, race condition, or behavior of a full terminal application or standalone Android app.
