@@ -85,7 +85,25 @@ EPOLL_EVENTFD_REPEATED_BATCH_PASSED
 
 All 163,820 event deliveries passed across 10 cycles, with 160 epoll_wait rounds. The test checked cycle-specific payloads and rejected duplicate or invalid IDs within each cycle.
 
-Source file: `$HOME/glibc_pty_epoll_eventfd_repeated.c`.
+## Multi-process writers: 16 child processes (2026-12-28)
+
+A fourth test created and registered 16,382 nonblocking eventfds in a parent process, then forked 16 child processes. Each child wrote a distinct 64-bit payload to its assigned, non-overlapping range of eventfds. The parent collected readiness notifications through the shared epoll instance, read each eventfd, verified the event ID and child-specific payload, and waited for all children to exit successfully.
+
+Observed output:
+
+```text
+REGISTER_ALL_16382_EVENTFD: PASS
+CHILD_PROCESSES_STARTED: 16
+EVENTS_VERIFIED: 16382/16382
+EPOLL_WAIT_ROUNDS: 16
+CHILD_PROCESSES_COMPLETED: 16/16
+ALL_MULTIPROCESS_EVENTS: PASS
+EPOLL_EVENTFD_MULTIPROCESS_BATCH_PASSED
+```
+
+All 16 child processes completed successfully and all 16,382 event deliveries were verified without duplicate IDs or payload mismatches. The child writers were started by sequential fork calls and could overlap in execution; this was not a barrier-synchronized simultaneous-start benchmark.
+
+Source file: `$HOME/glibc_pty_epoll_eventfd_multiprocess.c`.
 
 ## Environment and limitations
 
@@ -98,5 +116,6 @@ These are finite readiness and payload-integrity tests. They do not establish ma
 - One-shot source: `$HOME/glibc_pty_epoll_eventfd_16382.c`
 - Staged-delivery source: `$HOME/glibc_pty_epoll_eventfd_staged.c`
 - Repeated-cycle source: `$HOME/glibc_pty_epoll_eventfd_repeated.c`
+- Multi-process source: `$HOME/glibc_pty_epoll_eventfd_multiprocess.c`
 
 The executables were run through the extracted glibc loader with `LD_PRELOAD` unset and the extracted glibc library directory supplied as the library path.
