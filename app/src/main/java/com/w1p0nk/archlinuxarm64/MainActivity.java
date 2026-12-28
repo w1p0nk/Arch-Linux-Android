@@ -56,7 +56,7 @@ public final class MainActivity extends Activity {
         root.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Arch Linux ARM64 runtime test 0.2.10");
+        subtitle.setText("Arch Linux ARM64 runtime test 0.2.12");
         subtitle.setTextSize(14);
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, 8, 0, 20);
@@ -75,7 +75,7 @@ public final class MainActivity extends Activity {
         root.addView(testButton, new LinearLayout.LayoutParams(-1, -2));
 
         bashButton = new Button(this);
-        bashButton.setText("Run Arch Bash test");
+        bashButton.setText("Run Arch Bash + Shell Test");
         bashButton.setEnabled(false);
         bashButton.setOnClickListener(v -> runBashTest());
         root.addView(bashButton, new LinearLayout.LayoutParams(-1, -2));
@@ -335,9 +335,23 @@ public final class MainActivity extends Activity {
 
                 ProcessBuilder builder;
                 if (bashTest) {
+                    File shellTestFile = new File(runtimeDir, ".arch-shell-test");
+                    String shellTestPath = shellTestFile.getAbsolutePath();
+                    String shellScript =
+                        "set -eu; " +
+                        "printf 'ARCH_BASH_OK\\n'; " +
+                        "printf 'BASH_VERSION=%s\\n' \"$BASH_VERSION\"; " +
+                        "values=(arch arm64 android); [[ \"\\u0024{values[0]}\" == arch && \"\\u0024{values[1]}\" == arm64 && \"\\u0024{values[2]}\" == android ]]; printf 'ARRAY_TEST_OK\\n'; " +
+                        "test_fn() { printf function-ok; }; [[ \"\\u0024(test_fn)\" == function-ok ]]; printf 'FUNCTION_TEST_OK\\n'; " +
+                        "(( 6 * 7 == 42 )); printf 'ARITHMETIC_TEST_OK\\n'; " +
+                        "pipeline_result=\\u0024(printf 'alpha\\\\nbeta\\\\n' | { IFS= read -r first; IFS= read -r second; printf '%s:%s' \"\\u0024first\" \"\\u0024second\"; }); [[ \"\\u0024pipeline_result\" == alpha:beta ]]; printf 'PIPELINE_TEST_OK\\n'; " +
+                        "child_result=\\u0024(( printf child-process-ok )); [[ \"\\u0024child_result\" == child-process-ok ]]; printf 'SUBSHELL_TEST_OK\\n'; " +
+                        "printf 'shell-file-ok\\\\n' > '" + shellTestPath + "'; IFS= read -r file_value < '" + shellTestPath + "'; [[ \"\\u0024file_value\" == shell-file-ok ]]; printf 'FILE_IO_TEST_OK\\n'; " +
+                        "[[ -r /proc/self/status ]]; IFS= read -r proc_line < /proc/self/status; [[ -n \"\\u0024proc_line\" ]]; printf 'PROCFS_TEST_OK\\n'; " +
+                        "cd \"\\u0024PWD\"; [[ -n \"\\u0024PWD\" ]]; printf 'BUILTIN_CD_TEST_OK\\n'; " +
+                        "printf 'ARCH_SHELL_SUITE_OK\\n'";
                     builder = new ProcessBuilder(loader.getAbsolutePath(), "--library-path", libraries.getAbsolutePath(),
-                        bashBinary.getAbsolutePath(), "-c",
-                        "printf 'ARCH_BASH_OK\\n'; printf 'BASH_VERSION=%s\\n' \"$BASH_VERSION\"");
+                        bashBinary.getAbsolutePath(), "-c", shellScript);
                 } else {
                     builder = new ProcessBuilder(loader.getAbsolutePath(), "--library-path", libraries.getAbsolutePath(), binary.getAbsolutePath());
                 }
@@ -372,13 +386,14 @@ public final class MainActivity extends Activity {
                 }
                 reader.join(2000);
                 int exitCode = process.exitValue();
+                new File(runtimeDir, ".arch-shell-test").delete();
                 String result = log.toString();
                 final String shown = result + "\nEXIT_CODE=" + exitCode;
                 runOnUiThread(() -> {
                     busy = false;
                     testButton.setEnabled(true);
                     outputView.setText(shown);
-                    if (exitCode == 0 && (bashTest ? result.contains("ARCH_BASH_OK") : result.contains("GLIBC_NATIVE_OK"))) {
+                    if (exitCode == 0 && (bashTest ? result.contains("ARCH_SHELL_SUITE_OK") : result.contains("GLIBC_NATIVE_OK"))) {
                         statusView.setText(bashTest ? "PASS: Arch Bash ran inside the APK process." : "PASS: GLIBC executable ran inside the APK process.");
                     } else {
                         statusView.setText("Test completed, but runtime execution needs investigation.");
