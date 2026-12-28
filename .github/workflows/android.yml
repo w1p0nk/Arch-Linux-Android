@@ -186,6 +186,10 @@ jobs:
           PACKAGED_LOADER_SHA="$(unzip -p "$APK" lib/arm64-v8a/libarch_loader.so | sha256sum | cut -d' ' -f1)"
           SOURCE_LOADER_SHA="$(sha256sum app/src/main/jniLibs/arm64-v8a/libarch_loader.so | cut -d' ' -f1)"
           test "$PACKAGED_LOADER_SHA" = "$SOURCE_LOADER_SHA"
+          unzip -l "$APK" | grep -F "assets/novnc/vnc.html"
+          unzip -l "$APK" | grep -F "assets/kali-theme.tar.gz"
+          unzip -l "$APK" | grep -F "assets/linux/archlinuxarm-signing-key.gpg"
+          unzip -p "$APK" res/raw/arch_apk_runtime_full | tar -tzf - | grep -F "alr/libalr_preload.so"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
