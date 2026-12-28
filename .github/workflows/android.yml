@@ -42,13 +42,21 @@ jobs:
           curl --fail --location --retry 3 --connect-timeout 20 --max-time 120 "$ALR_BASE/src/common/alr_path_rule.h" -o /tmp/alr-build/src/common/alr_path_rule.h
           curl --fail --location --retry 3 --connect-timeout 20 --max-time 120 "$ALR_BASE/src/common/alr_resolv_proto.h" -o /tmp/alr-build/src/common/alr_resolv_proto.h
           curl --fail --location --retry 3 --connect-timeout 20 --max-time 120 "$ALR_BASE/LICENSE" -o app/src/main/assets/licenses/ALR-MIT.txt
+          python3 - <<'PY'
+          p = "/tmp/alr-build/src/preload/alr_preload.c"
+          s = open(p).read()
+          s = s.replace("DECL(int,    statx,      int, const char *, int, unsigned int, void *);",
+                        "DECL(int,    statx,      int, const char *, int, unsigned int, struct statx *);")
+          s = s.replace("int statx(int dfd, const char *path, int f, unsigned int m, void *b)",
+                        "int statx(int dfd, const char *path, int f, unsigned int m, struct statx *b)")
+          open(p, "w").write(s)
+          PY
           sudo apt-get update
           sudo apt-get install -y gcc-aarch64-linux-gnu
           aarch64-linux-gnu-gcc --version
           aarch64-linux-gnu-gcc -shared -fPIC -O2 -D_GNU_SOURCE -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fno-stack-protector -fvisibility=default -Wall -Wextra -Wno-error -I /tmp/alr-build/src/common -Wl,-soname,libalr_preload.so -Wl,--build-id=none -o /tmp/alr-build/libalr_preload.so /tmp/alr-build/src/preload/alr_preload.c /tmp/alr-build/src/common/alr_elf.c -ldl
           aarch64-linux-gnu-readelf -d /tmp/alr-build/libalr_preload.so | grep NEEDED
           cp /tmp/alr-build/libalr_preload.so app/src/main/assets/linux/
-          cp /tmp/alr-source/runtime/alr/LICENSE app/src/main/assets/licenses/ALR-MIT.txt
           sha256sum app/src/main/assets/linux/libalr_preload.so
       - name: Download GLIBC runtime and prepare Arch Bash
         run: |
