@@ -36,9 +36,9 @@ jobs:
 
       - name: Download and verify GLIBC runtime
         run: |
-          mkdir -p app/src/main/assets
+          mkdir -p app/src/main/res/raw
           curl --fail --location --retry 3 "$RUNTIME_URL" \
-            --output app/src/main/assets/arch-apk-runtime-full.tar.gz
+            --output app/src/main/res/raw/arch_apk_runtime_full
           echo "$RUNTIME_SHA256  app/src/main/assets/arch-apk-runtime-full.tar.gz" | sha256sum --check
 
       - name: Verify runtime asset before build
@@ -54,8 +54,8 @@ jobs:
         run: |
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -f "$APK"
-          unzip -l "$APK" | grep -F "assets/arch-apk-runtime-full.tar.gz"
-          ACTUAL_SHA="$(unzip -p "$APK" assets/arch-apk-runtime-full.tar.gz | sha256sum | cut -d' ' -f1)"
+          unzip -l "$APK" | grep -F "res/raw/arch_apk_runtime_full"
+          ACTUAL_SHA="$(unzip -p "$APK" res/raw/arch_apk_runtime_full | sha256sum | cut -d' ' -f1)"
           echo "PACKAGED_RUNTIME_SHA256=$ACTUAL_SHA"
           test "$ACTUAL_SHA" = "$RUNTIME_SHA256"
 
