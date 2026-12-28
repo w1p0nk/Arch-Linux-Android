@@ -146,7 +146,7 @@ jobs:
           cp -a /tmp/kali-themes/share/themes /tmp/kali-theme-root/usr/share/
           cp -a /tmp/kali-themes/share/icons /tmp/kali-theme-root/usr/share/
           if [ -d /tmp/kali-themes/share/backgrounds ]; then cp -a /tmp/kali-themes/share/backgrounds /tmp/kali-theme-root/usr/share/; fi
-          tar -czf app/src/main/assets/kali-theme.tar.gz -C /tmp/kali-theme-root .
+          tar -czf app/src/main/res/raw/kali_theme -C /tmp/kali-theme-root .
           tar -tzf app/src/main/assets/kali-theme.tar.gz | grep -E 'Kali-Dark/xfwm4|Flat-Remix-Blue-Dark'
           ls -lh app/src/main/assets/kali-theme.tar.gz
       - name: Verify runtime before build
@@ -169,7 +169,7 @@ jobs:
           SOURCE_LOADER_SHA="$(sha256sum app/src/main/jniLibs/arm64-v8a/libarch_loader.so | cut -d' ' -f1)"
           test "$PACKAGED_LOADER_SHA" = "$SOURCE_LOADER_SHA"
           unzip -l "$APK" | grep -F "assets/novnc/vnc.html"
-          unzip -l "$APK" | grep -F "assets/kali-theme.tar.gz"
+          unzip -l "$APK" | grep -F "res/raw/kali_theme"
           unzip -l "$APK" | grep -F "assets/linux/archlinuxarm-signing-key.gpg"
           unzip -p "$APK" res/raw/arch_apk_runtime_full | tar -tzf - | grep -F "alr/libalr_preload.so"
       - name: Upload APK
