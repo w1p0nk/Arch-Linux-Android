@@ -1605,3 +1605,19 @@ SOCKET_PERMISSION_BATCH_PASSED
 ```
 
 The socket owner matched the current process UID, mode 0600 was observed, a same-UID child connected successfully, and chmod to 0666 was reflected by stat(). The test does not demonstrate denial for a different UID, group-based access behavior, directory traversal restrictions, or access-control behavior in a standalone Android application. The test socket path was unlinked at completion.
+
+
+## Unix socket permission denial and recovery batch (2026-12-28)
+
+A local AF_UNIX SOCK_STREAM pathname socket test changed the socket mode to 0000, attempted a connection from a forked process with the same app UID, restored mode 0600, retried the connection, and checked that the listening server remained operational.
+
+```text
+PERMISSION_0000_SET: PASS
+CONNECTION_DENIED_EACCES: PASS
+PERMISSION_0600_RESTORE: PASS
+CONNECTION_ALLOWED_AFTER_RESTORE: PASS
+SERVER_REMAINS_OPERATIONAL: PASS
+SOCKET_DENIAL_BATCH_PASSED
+```
+
+In this tested app context, the same-UID client received EACCES while the socket mode was 0000, then connected successfully after mode 0600 was restored. The server accepted the subsequent connection. This does not establish behavior for different UIDs, group permissions, directory access controls, SELinux policy variations, or a standalone Android application.
