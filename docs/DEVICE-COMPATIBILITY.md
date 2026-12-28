@@ -1468,3 +1468,21 @@ FILE_LOCK_BATCH_PASSED
 **Confirmed:** all four tested lock-contention and lock-release checks passed between the parent and child processes in this Termux app context.
 
 **Limitations:** this tests only one local temporary file, two processes, exclusive nonblocking locks, and the specific `flock`/`fcntl` operations above. It does not establish shared-lock behavior, blocking lock waits, lock inheritance edge cases, network filesystems, cross-app access, or standalone APK operation without Termux.
+
+
+## Unix domain socket asynchronous request/reply batch (2026-12-28)
+
+A glibc-linked AArch64 test program created a local `AF_UNIX` stream socket in Termux's private home directory. A child process connected as a client; the parent used `poll()` to detect the incoming connection and request data, then replied. The client used `poll()` to wait for the reply.
+
+Observed output:
+
+```text
+UNIX_SOCKET_CONNECTION: PASS
+POLL_REQUEST_READINESS: PASS
+POLL_REPLY_READINESS: PASS
+ASYNC_SOCKET_BATCH_PASSED
+```
+
+**Confirmed:** the tested local Unix-domain stream-socket connection, request/reply exchange, and `poll()` readiness checks succeeded between parent and child processes in this Termux app context. The listening socket and accepted peer were configured nonblocking.
+
+**Limitations:** this is one local stream-socket exchange between two processes. It does not establish behavior for datagram or abstract-namespace sockets, many simultaneous clients, partial reads/writes, disconnect/error recovery, high load, or standalone APK operation without Termux.
