@@ -41,6 +41,7 @@ public final class ArchTerminalActivity extends Activity {
     private TerminalSession session;
     private TextView status;
     private boolean starting;
+    private int terminalFontSize = 17;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -83,7 +84,7 @@ public final class ArchTerminalActivity extends Activity {
 
         terminalView = new TerminalView(this, null);
         terminalView.setBackgroundColor(Color.rgb(12, 14, 18));
-        terminalView.setTextSize(17);
+        terminalView.setTextSize(terminalFontSize);
         terminalView.setFocusable(true);
         terminalView.setFocusableInTouchMode(true);
         terminalView.setKeepScreenOn(true);
@@ -266,8 +267,8 @@ public final class ArchTerminalActivity extends Activity {
 
     private final class ViewClient implements TerminalViewClient {
         @Override public float onScale(float scale) {
-            int size = terminalView.getTextSize();
-            terminalView.setTextSize(Math.max(10, Math.min(32, Math.round(size * scale))));
+            terminalFontSize = Math.max(10, Math.min(32, Math.round(terminalFontSize * scale)));
+            terminalView.setTextSize(terminalFontSize);
             return scale;
         }
         @Override public void onSingleTapUp(MotionEvent e) { showKeyboard(); }
