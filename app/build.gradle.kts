@@ -23,5 +23,5 @@ android {
 
 dependencies {
     implementation("org.apache.commons:commons-compress:1.27.1")
-    implementation("com.github.termux.termux-app:terminal-view:0.118.0")
+    implementation("com.termux.termux-app:terminal-view:0.118.0")
 }
