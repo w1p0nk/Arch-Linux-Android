@@ -1,14 +1,15 @@
-# Arch Linux ARM on Android
+# Arch Linux ARM64 for Android
 
-A project to investigate and develop a standalone Android application that runs an Arch Linux ARM64 userspace on an unrooted Android device.
+A standalone Android application that runs an Arch Linux ARM64 userspace on an unrooted ARM64 Android device. Android remains the host operating system and supplies the Linux kernel.
 
-## Goals
+## Product target
 
-- Keep Android as the device's primary operating system.
-- Target Arch Linux ARM64.
-- Do not require Termux, proot, or root in the final application.
-- Investigate terminal, file manager, package management, and possible XFCE desktop support.
-- Measure resource use and stability on the target phone.
+- Interactive Arch Bash terminal embedded in the Android app.
+- Full Arch Linux ARM64 root filesystem with persistent files and pacman.
+- XFCE desktop using the Kali Dark GTK/window-manager theme and Flat-Remix-Blue-Dark icons.
+- TigerVNC Xvnc supplies a full X11 server; the noVNC client is embedded in the app, so no separate VNC app is required.
+- No Termux, proot, root access, or external Linux app is required by the intended final app.
+- User data and the installed root filesystem remain in app-private storage across app updates.
 
 ## Target device
 
@@ -20,54 +21,43 @@ A project to investigate and develop a standalone Android application that runs 
 | RAM | 8 GB |
 | Storage | 256 GB |
 
-## Technical caveat
+## Runtime architecture
 
-The application will continue to use the Android device's kernel. A normal unrooted Android app does not automatically have the privileges or kernel interfaces required by a conventional Linux installation. Running Linux ARM64 programs without proot is the key feasibility question and must be demonstrated before selecting the runtime architecture.
+1. The Android app extracts a GLIBC 2.44 runtime and the ARM64 dynamic loader into private app storage.
+2. An ARM64 preload library virtualizes Linux absolute paths into the app's Arch root filesystem. This avoids relying on chroot, mount namespaces, proot, or root.
+3. The first-run installer downloads the official Arch Linux ARM64 rootfs (about 791 MB) and verifies its detached OpenPGP signature against a public key whose fingerprint is pinned in the build.
+4. The installer preserves /root and /home when activating a rootfs and excludes the Arch kernel, modules, and firmware because Android supplies the device kernel.
+5. pacman initializes the Arch Linux ARM keyring and installs XFCE, TigerVNC, fonts, and desktop utilities.
+6. The desktop runs on TigerVNC's Xvnc server. An embedded noVNC web client displays and controls it inside the Android app.
 
-## Roadmap
+## Build and verification status
 
-1. Inspect the Android host environment and app sandbox.
-2. Research and test execution of Linux ARM64 binaries without Termux, proot, or root.
-3. Design the Android application and process lifecycle.
-4. Implement and validate the Linux runtime.
-5. Integrate an Arch Linux ARM64 root filesystem and pacman.
-6. Add terminal and file manager features.
-7. Investigate graphics and desktop support, including XFCE.
-8. Optimize memory, CPU, storage, battery use, and reliability.
-9. Build and test release APKs and in-place updates.
+### Verified in GitHub Actions
 
-## Development rules
+- ARM64 guest path-virtualization preload compiles and is bundled with the GLIBC runtime.
+- The Android app compiles with the embedded terminal emulator, rootfs installer, desktop installer, Xvnc launcher, and local noVNC bridge.
+- The build downloads and bundles noVNC assets and Kali Dark theme assets.
+- The Arch Linux ARM signing key is fetched during CI and its full fingerprint is checked before it is bundled.
+- The APK packaging step checks for the GLIBC loader, preload library, noVNC page, Kali theme archive, and signing-key asset.
 
-- Work one step at a time and verify each step before proceeding.
-- Keep existing Termux/Arch installations for temporary diagnostics; do not remove them yet.
-- Clearly separate verified results from hypotheses and pending tests.
-- Do not claim a feature works until it has been tested on the target device.
-- Preserve the same Android application ID and signing key for in-place updates.
+### Still requires target-device validation
 
-## Current status
+- Downloading and verifying the official rootfs from the app.
+- Extracting the complete rootfs correctly on Android 14.
+- Initializing pacman keys and installing XFCE/TigerVNC packages.
+- Interactive shell command execution, package updates, and persistence after app restart.
+- Starting Xvnc, XFCE, and the embedded noVNC display on the target phone.
+- Long-running stability, CPU/RAM use, touch/keyboard behavior, audio, and battery impact.
 
-### Verified on the target Android device (2026-12-28)
+A successful GitHub Actions build is not proof that the complete Linux desktop has already run on the target phone. Device validation is required before calling the product fully ready.
 
-The following checks were performed from the ordinary Termux shell, outside the Arch/proot session, using the isolated GLIBC 2.44 runtime and the existing Arch ARM64 root filesystem:
+## Important platform limitation
 
-- Android host: Android 14 / SDK 34, ABI arm64-v8a, kernel aarch64.
-- Native Android executable: a Clang-built ARM64 test program ran successfully as the ordinary app UID (10487).
-- GLIBC 2.44: its dynamic loader successfully loaded libc.so.6 and executed an Arch-GCC-built test binary directly, without proot or root. The test reported GLIBC_VERSION=2.44-0 and exit code 0.
-- Arch userland: Arch Bash 5.3.20, GNU ls 9.12, uname, and readlink executed successfully through the GLIBC 2.44 loader.
-- Filesystem: create/read, mkdir, copy, move, symlink, chmod/stat, grep/sed, tar listing, and cleanup all passed in app-accessible storage.
-- Process/runtime: fork/waitpid, signal handling, pthread creation/join, DNS lookup, and outbound TCP connection all passed.
-- GLIBC 2.43 loader test returned SIGSYS (exit 159) in the tested direct-execution path. GLIBC 2.44 is the current runtime candidate.
+This application runs Arch Linux ARM64 userspace on the Android kernel. It does not replace Android, install an Arch kernel, or grant root privileges. Hardware access and kernel features remain subject to Android's app sandbox.
 
-### Not yet verified
+## Development and data policy
 
-- Execution from the new application's own private sandbox (rather than Termux's sandbox).
-- Android APK process lifecycle, foreground service behavior, and stop/restart handling.
-- Full Arch root filesystem startup and interactive shell inside the APK.
-- pacman operations, package scripts, broader syscall compatibility, and long-running stability.
-- Mount, chroot, namespaces, desktop/GUI support, and kernel features requiring Android privileges.
-
-A minimal Android Gradle project skeleton and GitHub Actions debug-APK workflow have now been added. The workflow run has not yet been confirmed, and no APK artifact has been verified or installed. The tests above establish runtime feasibility in Termux's app context, not completion of the standalone Android application.
-
-## Next step
-
-Confirm the first GitHub Actions debug-APK build, install the APK, then repeat the GLIBC 2.44 execution test from that APK's own private app directory.
+- Keep the same app-private rootfs and user files across updates.
+- Do not ask the user to uninstall the previous prototype or wipe app data as a routine update step.
+- The .next application ID is for ongoing development. The first public .release package must use a persistent signing key.
+- Keep verified device results separate from assumptions and CI-only checks.
