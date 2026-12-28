@@ -1254,3 +1254,24 @@ PTY_IO_BATCH_TEST_PASSED
 **Confirmed:** all four checks passed in this Termux app context: the tested pipeline and input/output redirections worked; append redirection added data to the input file; standard error was captured in a separate file; and both standard output and standard error were captured in the combined output file.
 
 **Limitations:** this verifies only the specific commands, files, and redirection forms exercised by this harness. It does not establish correctness for arbitrary pipeline lengths, large data streams, concurrent pipelines, here-documents, descriptor permutations, error propagation in all cases, other shells, or standalone APK operation without Termux.
+
+
+### PTY shell exit-status and wait-status batch (2026-12-28)
+
+A glibc-linked test harness used `forkpty()` to launch Android's `/system/bin/sh` (mksh) interactively. The child disabled terminal ECHO before executing the shell, so the parent could not mistake echoed command text for output markers. The shell ran a combined batch checking the status of `true` and `false`, the status of pipelines where the final command succeeds or fails, the exit status returned by a child `sh -c 'exit 7'`, the status returned by `wait` for a background child that exits with status 9, and whether the shell continued after running `false`.
+
+Observed output:
+
+```text
+BASIC_EXIT_STATUS_PASS: PASS
+PIPELINE_LAST_STATUS_PASS: PASS
+PIPELINE_FAILURE_STATUS_PASS: PASS
+CHILD_EXIT_STATUS_PASS: PASS
+WAIT_EXIT_STATUS_PASS: PASS
+SHELL_CONTINUES: PASS
+PTY_EXIT_STATUS_BATCH_PASSED
+```
+
+**Confirmed:** all six checks passed in this Termux app context with terminal ECHO disabled. The tested shell reported the expected basic command statuses, used the final pipeline command's status for the tested pipelines, preserved the tested child exit status, returned the background child's status through `wait`, and continued executing commands after `false`.
+
+**Limitations:** this verifies only the commands and status cases exercised by this mksh/PTY harness. It does not establish all shell exit-status rules, `pipefail` behavior, signal-derived statuses, nested pipelines, complex asynchronous job trees, other shells, or standalone APK operation without Termux.
