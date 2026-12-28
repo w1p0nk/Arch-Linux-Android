@@ -95,14 +95,20 @@ public final class DesktopInstaller {
         String groupText = group.isFile()
             ? new String(Files.readAllBytes(group.toPath()), StandardCharsets.UTF_8) : "";
 
-        if (!passwdText.contains("\narch:") && !passwdText.startsWith("arch:")) {
-            passwdText += "arch:x:" + uid + ":" + gid + ":Arch Linux Android user:/home/arch:/bin/bash\n";
-            Files.write(passwd.toPath(), passwdText.getBytes(StandardCharsets.UTF_8));
+        StringBuilder cleanedPasswd = new StringBuilder();
+        for (String line : passwdText.split("\n")) {
+            if (!line.startsWith("arch:") && !line.isEmpty()) cleanedPasswd.append(line).append('\n');
         }
-        if (!groupText.contains("\narch:") && !groupText.startsWith("arch:")) {
-            groupText += "arch:x:" + gid + ":\n";
-            Files.write(group.toPath(), groupText.getBytes(StandardCharsets.UTF_8));
+        cleanedPasswd.append("arch:x:").append(uid).append(':').append(gid)
+            .append(":Arch Linux Android user:/home/arch:/bin/bash\n");
+        Files.write(passwd.toPath(), cleanedPasswd.toString().getBytes(StandardCharsets.UTF_8));
+
+        StringBuilder cleanedGroup = new StringBuilder();
+        for (String line : groupText.split("\n")) {
+            if (!line.startsWith("arch:") && !line.isEmpty()) cleanedGroup.append(line).append('\n');
         }
+        cleanedGroup.append("arch:x:").append(gid).append(":\n");
+        Files.write(group.toPath(), cleanedGroup.toString().getBytes(StandardCharsets.UTF_8));
 
         File home = new File(rootfsDir, "home/arch");
         File runtime = new File(rootfsDir, "run/user/" + uid);
