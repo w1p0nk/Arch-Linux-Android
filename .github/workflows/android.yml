@@ -64,6 +64,39 @@ jobs:
           aarch64-linux-gnu-readelf -d /tmp/alr-build/libalr_preload.so | grep NEEDED
           cp /tmp/alr-build/libalr_preload.so app/src/main/assets/linux/
           sha256sum app/src/main/assets/linux/libalr_preload.so
+      - name: One-time verify official Arch ARM rootfs archive
+        run: |
+          set -euo pipefail
+          ROOTFS_URL="http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz"
+          curl --fail --location --retry 3 --connect-timeout 30 --max-time 900 "$ROOTFS_URL" -o /tmp/ArchLinuxARM-aarch64-latest.tar.gz
+          curl --fail --location --retry 3 --connect-timeout 30 --max-time 90 "$ROOTFS_URL.sig" -o /tmp/ArchLinuxARM-aarch64-latest.tar.gz.sig
+          gpg --batch --verify /tmp/ArchLinuxARM-aarch64-latest.tar.gz.sig /tmp/ArchLinuxARM-aarch64-latest.tar.gz
+          python3 - <<'PY'
+          import tarfile
+          from pathlib import PurePosixPath
+          archive = "/tmp/ArchLinuxARM-aarch64-latest.tar.gz"
+          required = {"usr/bin/bash", "usr/bin/pacman", "usr/bin/pacman-key", "etc/pacman.conf"}
+          found = set()
+          entries = symlinks = hardlinks = 0
+          total = 0
+          unsafe = []
+          with tarfile.open(archive, "r|gz") as tf:
+              for member in tf:
+                  entries += 1
+                  name = member.name[2:] if member.name.startswith("./") else member.name
+                  if name.startswith("/") or ".." in PurePosixPath(name).parts:
+                      unsafe.append(member.name)
+                  if name in required: found.add(name)
+                  if member.issym(): symlinks += 1
+                  if member.islnk(): hardlinks += 1
+                  total += max(0, member.size)
+          missing = required - found
+          if missing: raise SystemExit("Rootfs missing required files: " + ", ".join(sorted(missing)))
+          if unsafe: raise SystemExit("Rootfs contains unsafe archive paths: " + repr(unsafe[:10]))
+          print(f"ROOTFS_ARCHIVE_OK entries={entries} symlinks={symlinks} hardlinks={hardlinks} uncompressed_bytes={total}")
+          print("ROOTFS_REQUIRED_FILES_OK")
+          PY
+          ls -lh /tmp/ArchLinuxARM-aarch64-latest.tar.gz
       - name: Download GLIBC runtime and prepare Arch Bash
         run: |
           set -euo pipefail
