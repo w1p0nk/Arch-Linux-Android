@@ -30,6 +30,7 @@ public final class MainActivity extends Activity {
     private TextView outputView;
     private Button testButton;
     private Button bashButton;
+    private Button retryButton;
     private File runtimeDir;
     private boolean runtimeReady = false;
     private boolean busy = false;
@@ -55,7 +56,7 @@ public final class MainActivity extends Activity {
         root.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Native library execution test 0.2.8");
+        subtitle.setText("Arch Linux ARM64 runtime test 0.2.10");
         subtitle.setTextSize(14);
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, 8, 0, 20);
@@ -78,6 +79,12 @@ public final class MainActivity extends Activity {
         bashButton.setEnabled(false);
         bashButton.setOnClickListener(v -> runBashTest());
         root.addView(bashButton, new LinearLayout.LayoutParams(-1, -2));
+
+        retryButton = new Button(this);
+        retryButton.setText("Retry Runtime Extraction");
+        retryButton.setEnabled(false);
+        retryButton.setOnClickListener(v -> prepareRuntime());
+        root.addView(retryButton, new LinearLayout.LayoutParams(-1, -2));
 
         TextView outputTitle = new TextView(this);
         outputTitle.setText("Runtime output");
@@ -126,6 +133,7 @@ public final class MainActivity extends Activity {
                         + "Press the button to test execution inside this Android app.");
                     testButton.setEnabled(true);
                     bashButton.setEnabled(true);
+                    retryButton.setEnabled(false);
                 });
             } catch (Exception e) {
                 showError("Runtime extraction failed", e);
@@ -385,6 +393,7 @@ public final class MainActivity extends Activity {
             outputView.setText(error.toString());
             testButton.setEnabled(runtimeReady);
             bashButton.setEnabled(runtimeReady);
+            retryButton.setEnabled(!runtimeReady);
         });
     }
 
