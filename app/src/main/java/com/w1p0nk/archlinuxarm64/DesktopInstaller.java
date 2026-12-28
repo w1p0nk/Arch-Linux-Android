@@ -142,11 +142,11 @@ public final class DesktopInstaller {
             + " <property name=\"Net\" type=\"empty\">\n"
             + "  <property name=\"ThemeName\" type=\"string\" value=\"Kali-Dark\"/>\n"
             + "  <property name=\"IconThemeName\" type=\"string\" value=\"Flat-Remix-Blue-Dark\"/>\n"
-            + "  <property name=\"CursorThemeName\" type=\"string\" value=\"Vanilla-DMZ\"/>\n"
-            + "  <property name=\"CursorSize\" type=\"int\" value=\"24\"/>\n"
             + " </property>\n"
             + " <property name=\"Gtk\" type=\"empty\">\n"
             + "  <property name=\"FontName\" type=\"string\" value=\"Cantarell 10\"/>\n"
+            + "  <property name=\"CursorThemeName\" type=\"string\" value=\"Vanilla-DMZ\"/>\n"
+            + "  <property name=\"CursorThemeSize\" type=\"int\" value=\"24\"/>\n"
             + " </property>\n</channel>\n";
 
         Files.write(new File(config, "xfwm4.xml").toPath(), xfwm.getBytes(StandardCharsets.UTF_8));
