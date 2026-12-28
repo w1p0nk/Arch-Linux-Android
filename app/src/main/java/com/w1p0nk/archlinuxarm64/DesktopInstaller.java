@@ -1,0 +1,139 @@
+package com.w1p0nk.archlinuxarm64;
+
+import android.content.Context;
+import android.os.Process;
+import android.system.Os;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+
+public final class DesktopInstaller {
+    private static final String[] PACKAGES = new String[] {
+        "xfce4", "xfce4-goodies", "thunar", "mousepad", "xfce4-terminal",
+        "dbus", "tigervnc", "noto-fonts", "ttf-dejavu", "ttf-liberation",
+        "ttf-fira-code", "cantarell-fonts"
+    };
+
+    public interface ProgressListener {
+        void onLine(String line);
+    }
+
+    private DesktopInstaller() {}
+
+    public static boolean isInstalled(File rootfsDir) {
+        return new File(rootfsDir, ".xfce-desktop-ready").isFile();
+    }
+
+    public static void install(Context context, File runtimeDir, File rootfsDir,
+                               ProgressListener listener) throws Exception {
+        if (isInstalled(rootfsDir)) return;
+
+        runShell(context, runtimeDir, rootfsDir, "pacman-key --init", listener);
+        runShell(context, runtimeDir, rootfsDir, "pacman-key --populate archlinuxarm", listener);
+
+        StringBuilder install = new StringBuilder("pacman -Syu --noconfirm");
+        for (String name : PACKAGES) install.append(' ').append(name);
+        runShell(context, runtimeDir, rootfsDir, install.toString(), listener);
+
+        configureDesktopUser(rootfsDir);
+        configureXfce(rootfsDir);
+
+        File marker = new File(rootfsDir, ".xfce-desktop-ready");
+        try (FileOutputStream out = new FileOutputStream(marker)) {
+            out.write("XFCE4 + TigerVNC Xvnc + noVNC ready\n".getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private static void runShell(Context context, File runtimeDir, File rootfsDir,
+                                 String command, ProgressListener listener) throws Exception {
+        ProcessBuilder builder = GuestRuntime.command(context, runtimeDir, rootfsDir,
+            "/usr/bin/bash",
+            Arrays.asList("--noprofile", "--norc", "-c", command),
+            true, "root", "/root", new File(rootfsDir, "root"), null);
+        Process process = builder.start();
+        File logFile = new File(rootfsDir, "var/log/arch-android-desktop-install.log");
+        File logParent = logFile.getParentFile();
+        if (logParent != null && !logParent.exists()) logParent.mkdirs();
+
+        StringBuilder lastLines = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+             FileOutputStream log = new FileOutputStream(logFile, true)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                log.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+                synchronized (lastLines) {
+                    lastLines.append(line).append('\n');
+                    if (lastLines.length() > 5000) lastLines.delete(0, lastLines.length() - 3000);
+                }
+                if (listener != null) listener.onLine(line);
+            }
+        }
+
+        int exit = process.waitFor();
+        if (exit != 0) {
+            throw new IllegalStateException("Perintah setup desktop gagal (exit " + exit + "). "
+                + lastLines.toString());
+        }
+    }
+
+    private static void configureDesktopUser(File rootfsDir) throws Exception {
+        int uid = Process.myUid();
+        int gid = Process.myUid();
+
+        File etc = new File(rootfsDir, "etc");
+        File passwd = new File(etc, "passwd");
+        File group = new File(etc, "group");
+        String passwdText = passwd.isFile()
+            ? new String(Files.readAllBytes(passwd.toPath()), StandardCharsets.UTF_8) : "";
+        String groupText = group.isFile()
+            ? new String(Files.readAllBytes(group.toPath()), StandardCharsets.UTF_8) : "";
+
+        if (!passwdText.contains("\narch:") && !passwdText.startsWith("arch:")) {
+            passwdText += "arch:x:" + uid + ":" + gid + ":Arch Linux Android user:/home/arch:/bin/bash\n";
+            Files.write(passwd.toPath(), passwdText.getBytes(StandardCharsets.UTF_8));
+        }
+        if (!groupText.contains("\narch:") && !groupText.startsWith("arch:")) {
+            groupText += "arch:x:" + gid + ":\n";
+            Files.write(group.toPath(), groupText.getBytes(StandardCharsets.UTF_8));
+        }
+
+        File home = new File(rootfsDir, "home/arch");
+        File runtime = new File(rootfsDir, "run/user/" + uid);
+        if (!home.exists() && !home.mkdirs()) throw new IllegalStateException("Tidak bisa membuat /home/arch.");
+        if (!runtime.exists() && !runtime.mkdirs()) throw new IllegalStateException("Tidak bisa membuat XDG_RUNTIME_DIR.");
+        Os.chmod(home.getAbsolutePath(), 0700);
+        Os.chmod(runtime.getAbsolutePath(), 0700);
+    }
+
+    private static void configureXfce(File rootfsDir) throws Exception {
+        File config = new File(rootfsDir, "home/arch/.config/xfce4/xfconf/xfce-perchannel-xml");
+        if (!config.exists() && !config.mkdirs()) throw new IllegalStateException("Tidak bisa membuat konfigurasi XFCE.");
+
+        String xfwm = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            + "<channel name=\"xfwm4\" version=\"1.0\">\n"
+            + " <property name=\"general\" type=\"empty\">\n"
+            + "  <property name=\"use_compositing\" type=\"bool\" value=\"false\"/>\n"
+            + " </property>\n</channel>\n";
+        String xsettings = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            + "<channel name=\"xsettings\" version=\"1.0\">\n"
+            + " <property name=\"Net\" type=\"empty\">\n"
+            + "  <property name=\"ThemeName\" type=\"string\" value=\"Adwaita-dark\"/>\n"
+            + "  <property name=\"IconThemeName\" type=\"string\" value=\"Adwaita\"/>\n"
+            + "  <property name=\"CursorThemeName\" type=\"string\" value=\"Adwaita\"/>\n"
+            + "  <property name=\"CursorSize\" type=\"int\" value=\"24\"/>\n"
+            + " </property>\n"
+            + " <property name=\"Gtk\" type=\"empty\">\n"
+            + "  <property name=\"FontName\" type=\"string\" value=\"Cantarell 10\"/>\n"
+            + " </property>\n</channel>\n";
+
+        Files.write(new File(config, "xfwm4.xml").toPath(), xfwm.getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(config, "xsettings.xml").toPath(), xsettings.getBytes(StandardCharsets.UTF_8));
+    }
+}
