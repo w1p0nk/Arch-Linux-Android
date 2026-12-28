@@ -1641,3 +1641,23 @@ SOCKET_CLEANUP_BATCH_PASSED
 **Confirmed:** all five checks passed in this Termux app context. The pathname remained after the server process was killed; connecting to it returned ECONNREFUSED; unlinking the stale pathname succeeded; a new server successfully bound the same pathname; and a client connected to the new server.
 
 **Limitations:** this verifies one local pathname-based stream socket and one abrupt server termination scenario. It does not establish race-free cleanup with multiple application instances, protection against deleting another live instance's socket, recovery after every crash mode, abstract-namespace socket cleanup, or standalone APK operation without Termux. A production application should validate socket ownership/process identity before removing a pathname that may belong to another live instance.
+
+
+## Unix domain stream socket concurrent clients batch (2026-12-28)
+
+A glibc-linked AArch64 test program created a pathname-based AF_UNIX SOCK_STREAM server in Termux's private home directory and started five forked client processes. A start pipe released the clients together. Each client connected to the server, sent a distinct fixed-size message, received its corresponding acknowledgement, and exited with a status indicating whether the reply matched. The server accepted five connections, verified the client identifiers, and sent acknowledgements.
+
+Observed output:
+
+```text
+FIVE_CLIENTS_STARTED: PASS
+FIVE_CONNECTIONS_ACCEPTED: PASS
+FIVE_MESSAGES_VERIFIED: PASS
+FIVE_REPLIES_SENT: PASS
+FIVE_CLIENTS_COMPLETED: PASS
+SOCKET_CONCURRENT_BATCH_PASSED
+```
+
+**Confirmed:** all five checks passed in this Termux app context. Five child clients were started, five connections were accepted, all five distinct messages were verified, five replies were sent, and all five clients exited successfully after validating their acknowledgements.
+
+**Limitations:** this verifies one batch of five local clients using a pathname-based stream socket and small fixed-size messages. It does not establish maximum client capacity, sustained/high-load behavior, fairness, partial-I/O behavior under stress, timeout/retry policy, disconnect handling, many simultaneous application instances, or standalone APK operation without Termux.
