@@ -1846,3 +1846,21 @@ KERNEL_API_BATCH_PASSED
 **Confirmed:** all 15 reported checks passed in this test run. These specific APIs and operations worked for the test process under the Termux Android application UID using the manually extracted glibc runtime.
 
 **Limitations:** this is a focused proof-of-concept batch, not a complete syscall compatibility audit. It does not establish behavior under high load, every flag or error condition, interactions with other processes, standalone APK operation, or compatibility of a complete Arch Linux userspace. The test was run from Termux, not from the proposed independent Android app.
+
+
+## Combined epoll event-loop batch: inotify, timerfd, and eventfd (2026-12-28)
+
+A glibc-linked AArch64 test program was compiled against the manually extracted glibc 2.44 runtime and executed from the ordinary Termux shell on the Android host (not inside Arch/proot). The program registered three descriptors with one epoll instance: an inotify watcher on a temporary directory, a one-shot timerfd, and an eventfd counter. It then generated a filesystem event, armed the timer, wrote to the eventfd, and used epoll_wait() to receive and consume all three event sources.
+
+Observed output:
+
+```text
+EPOLL_INOTIFY_EVENT: PASS
+EPOLL_TIMERFD_EVENT: PASS
+EPOLL_EVENTFD_EVENT: PASS
+EVENT_LOOP_BATCH_PASSED
+```
+
+**Confirmed:** all three event sources were observed and consumed through the same epoll event loop in this test run. The tested combination of epoll, inotify, timerfd, and eventfd worked for this glibc-linked process under the Termux Android application UID.
+
+**Limitations:** this was a small, single-process event-loop proof of concept with one event from each source. It does not establish sustained event throughput, race-free handling under concurrent load, exhaustive error handling, standalone APK operation, or compatibility of a complete Arch Linux userspace. The test was run from Termux, not from the proposed independent Android app.
