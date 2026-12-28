@@ -88,6 +88,16 @@ jobs:
           test -f "$LOADER"
           install -m 0755 "$LOADER" app/src/main/jniLibs/arm64-v8a/libarch_loader.so
           file app/src/main/jniLibs/arm64-v8a/libarch_loader.so
+      - name: Vendor embedded Android X11 server
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/nwrkbiz/android-xserver.git /tmp/android-xserver
+          git -C /tmp/android-xserver checkout 51e907880d4295ee3c381a593c738ca365c066fb
+          mkdir -p app/src/main/java/au/com/darkside app/src/main/assets/licenses
+          cp -a /tmp/android-xserver/library/src/main/java/au/com/darkside/xserver app/src/main/java/au/com/darkside/
+          cp /tmp/android-xserver/LICENSE app/src/main/assets/licenses/ANDROID-XSERVER-MIT.txt
+          test -f app/src/main/java/au/com/darkside/xserver/XServer.java
+          echo "Embedded Android X11 server sources pinned and copied."
       - name: Verify runtime before build
         run: |
           test -s app/src/main/res/raw/arch_apk_runtime_full
