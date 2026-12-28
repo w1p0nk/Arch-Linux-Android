@@ -1422,3 +1422,23 @@ SHARED_MEMORY_BATCH_PASSED
 ```
 
 This confirms the tested file-backed shared mapping, synchronous writeback, file-content verification, and visibility of a shared mapping between the parent and child processes. It does not establish behavior across unrelated processes, all storage types, crash consistency, or large mappings.
+
+
+## inotify filesystem event batch (2026-12-28)
+
+A glibc-linked AArch64 test program created a temporary directory in Termux's private home directory and registered an inotify watch for file creation, modification, move-from, move-to, and deletion events. It then created and wrote a file, appended more data, renamed the file, and deleted it. The harness read the queued inotify events and checked the relevant event masks and filenames.
+
+Observed output:
+
+```text
+INOTIFY_CREATE: PASS
+INOTIFY_MODIFY: PASS
+INOTIFY_MOVE_FROM: PASS
+INOTIFY_MOVE_TO: PASS
+INOTIFY_DELETE: PASS
+INOTIFY_BATCH_PASSED
+```
+
+**Confirmed:** all five tested event categories were detected in this Termux app context: creation, modification, move-from, move-to, and deletion. This demonstrates basic inotify monitoring for the tested directory and operations.
+
+**Limitations:** this does not establish recursive directory watching, event-queue overflow handling, event ordering guarantees beyond this test, monitoring across mount points, behavior under heavy concurrent filesystem activity, or standalone APK operation without Termux.
