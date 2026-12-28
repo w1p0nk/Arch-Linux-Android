@@ -1905,3 +1905,25 @@ EPOLL_1024_BATCH_PASSED
 **Confirmed:** all 1,024 pipe read ends were registered successfully; all 1,024 writes succeeded; all 1,024 distinct events and payload values were verified across four epoll_wait() rounds. The reported soft descriptor limit for this process was 32,768.
 
 **Limitations:** this is one controlled test with 1,024 pipes (2,048 pipe descriptors plus the epoll descriptor), one event per pipe, and a bounded event batch size of 256. It does not establish the maximum descriptor/event capacity, sustained throughput, behavior under concurrent descriptor changes, edge-triggered operation, or standalone APK compatibility. The test was run from Termux using the manually extracted glibc runtime, not from the proposed independent Android app.
+
+
+## epoll batch with 4,096 pipe descriptors (2026-12-28)
+
+A glibc-linked AArch64 test program was compiled against the manually extracted glibc 2.44 runtime and executed from the ordinary Termux shell on the Android host (not inside Arch/proot). It created one epoll instance, registered 4,096 pipe read ends, wrote a distinct 32-bit message to each pipe, and collected readiness notifications in batches of up to 512 events. Each event identifier and message value was checked for correctness. The process reported a soft file-descriptor limit of 32,768; the test required 8,193 descriptors (8,192 pipe descriptors plus one epoll descriptor).
+
+Observed output:
+
+```text
+SOFT_FD_LIMIT: 32768
+REQUIRED_FD: 8193
+EPOLL_REGISTER_4096: PASS
+WRITE_4096_MESSAGES: PASS
+EPOLL_WAIT_ROUNDS: 8
+EVENTS_VERIFIED: 4096/4096
+ALL_4096_EVENTS: PASS
+EPOLL_4096_BATCH_PASSED
+```
+
+**Confirmed:** all 4,096 pipe read ends were registered successfully; all 4,096 writes succeeded; and all 4,096 distinct event identifiers and payload values were verified across eight epoll_wait() rounds. The reported soft descriptor limit was sufficient for this test.
+
+**Limitations:** this is one controlled test with 4,096 pipes (8,192 pipe descriptors plus the epoll descriptor), one message per pipe, and a bounded event batch size of 512. It does not establish the maximum descriptor/event capacity, sustained throughput, behavior under concurrent descriptor changes, edge-triggered operation, or standalone APK compatibility. The test was run from Termux using the extracted glibc runtime, not from the proposed independent Android app.
