@@ -1235,3 +1235,22 @@ PTY_MULTI_JOB_VERIFY_PASSED
 **Confirmed:** in this Termux app context, the two tested jobs had independent process states; the first background job continued running while the second foreground job was stopped and resumed; Ctrl+C interrupted the second job after it was brought to the foreground; and the first job remained alive until explicit cleanup.
 
 **Limitations:** this verifies two `sleep` jobs in one mksh session using this specific PTY harness. It does not establish behavior for arbitrary process trees, pipelines, shell implementations, terminal emulators, or standalone APK operation without Termux.
+
+
+### PTY pipeline and input/output redirection batch (2026-12-28)
+
+A glibc-linked test harness used `forkpty()` to launch Android's `/system/bin/sh` (mksh) interactively. The shell ran a combined batch covering a three-command pipeline (`tr | grep | wc`) with file input and redirected output, append redirection (`>>`), standard-error redirection (`2>`), and combined standard-output/standard-error redirection (`2>&1`). The harness checked resulting file contents and emitted a distinct marker for each successful check.
+
+Observed output:
+
+```text
+PIPELINE_STDIN_STDOUT_PASS: PASS
+APPEND_REDIRECT_PASS: PASS
+STDERR_REDIRECT_PASS: PASS
+COMBINED_REDIRECT_PASS: PASS
+PTY_IO_BATCH_TEST_PASSED
+```
+
+**Confirmed:** all four checks passed in this Termux app context: the tested pipeline and input/output redirections worked; append redirection added data to the input file; standard error was captured in a separate file; and both standard output and standard error were captured in the combined output file.
+
+**Limitations:** this verifies only the specific commands, files, and redirection forms exercised by this harness. It does not establish correctness for arbitrary pipeline lengths, large data streams, concurrent pipelines, here-documents, descriptor permutations, error propagation in all cases, other shells, or standalone APK operation without Termux.
