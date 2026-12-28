@@ -18,7 +18,7 @@ public final class DesktopInstaller {
     private static final String[] PACKAGES = new String[] {
         "xfce4", "xfce4-goodies", "thunar", "mousepad", "xfce4-terminal",
         "dbus", "tigervnc", "noto-fonts", "ttf-dejavu", "ttf-liberation",
-        "ttf-fira-code", "cantarell-fonts", "xcursor-themes"
+        "ttf-fira-code", "cantarell-fonts", "xcursor-themes", "chromium"
     };
 
     public interface ProgressListener {
@@ -171,5 +171,19 @@ public final class DesktopInstaller {
             + "ScrollingUnlimited=TRUE\n"
             + "ScrollingBar=TERMINAL_SCROLLBAR_NONE\n";
         Files.write(new File(terminalConfig, "terminalrc").toPath(), terminalSettings.getBytes(StandardCharsets.UTF_8));
+
+        File applications = new File(rootfsDir, "home/arch/.local/share/applications");
+        if (!applications.exists() && !applications.mkdirs()) throw new IllegalStateException("Tidak bisa membuat menu aplikasi.");
+        String chromiumEntry = "[Desktop Entry]\\n"
+            + "Version=1.0\\n"
+            + "Type=Application\\n"
+            + "Name=Chromium Web Browser\\n"
+            + "Comment=Browse the web\\n"
+            + "Exec=/usr/bin/chromium --no-sandbox --disable-dev-shm-usage --disable-gpu %U\\n"
+            + "Icon=chromium\\n"
+            + "Terminal=false\\n"
+            + "Categories=Network;WebBrowser;\\n"
+            + "StartupNotify=true\\n";
+        Files.write(new File(applications, "chromium.desktop").toPath(), chromiumEntry.getBytes(StandardCharsets.UTF_8));
     }
 }
