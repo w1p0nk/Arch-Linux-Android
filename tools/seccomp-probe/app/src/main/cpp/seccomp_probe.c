@@ -8,10 +8,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-struct robust_list {
-    struct robust_list *next;
-};
-
+struct robust_list { struct robust_list *next; };
 struct robust_list_head {
     struct robust_list *list;
     long futex_offset;
@@ -23,31 +20,39 @@ static unsigned char rseq_area[32] __attribute__((aligned(32)));
 
 static void get_seccomp(char *out, size_t size) {
     FILE *fp = fopen("/proc/self/status", "r");
-    if (fp == NULL) {
+    if (!fp) {
         snprintf(out, size, "Seccomp status unavailable: %s", strerror(errno));
         return;
     }
-
     char line[128];
     char seccomp[64] = "Seccomp: unavailable; ";
     char filters[64] = "Seccomp_filters: unavailable";
-    while (fgets(line, sizeof(line), fp) != NULL) {
-        if (strncmp(line, "Seccomp:", 8) == 0)
-            snprintf(seccomp, sizeof(seccomp), "%s", line);
-        else if (strncmp(line, "Seccomp_filters:", 16) == 0)
-            snprintf(filters, sizeof(filters), "%s", line);
+    while (fgets(line, sizeof(line), fp)) {
+        if (strncmp(line, "Seccomp:", 8) == 0) snprintf(seccomp, sizeof(seccomp), "%s", line);
+        else if (strncmp(line, "Seccomp_filters:", 16) == 0) snprintf(filters, sizeof(filters), "%s", line);
     }
     fclose(fp);
     snprintf(out, size, "%s%s", seccomp, filters);
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_w1p0nk_seccompprobe_ProbeService_runSyscall(
-        JNIEnv *env, jobject thiz, jint kind) {
+Java_com_w1p0nk_seccompprobe_ProbeService_runSyscall(JNIEnv *env, jobject thiz, jint kind) {
     (void) thiz;
+    char seccomp[256];
+    char output[900];
+    get_seccomp(seccomp, sizeof(seccomp));
+
+#ifdef SYS_getpid
+    errno = 0;
+    long baseline = syscall(SYS_getpid);
+    int baseline_errno = errno;
+#else
+    long baseline = -1;
+    int baseline_errno = ENOSYS;
+#endif
+
     long result = -1;
     errno = 0;
-
     if (kind == 0) {
 #ifdef SYS_set_robust_list
         memset(&robust_head, 0, sizeof(robust_head));
@@ -76,24 +81,18 @@ Java_com_w1p0nk_seccompprobe_ProbeService_runSyscall(
     }
 
     int saved_errno = errno;
-    char seccomp[256];
-    char output[640];
-    get_seccomp(seccomp, sizeof(seccomp));
-
     const char *name = kind == 0 ? "set_robust_list"
                      : kind == 1 ? "get_robust_list"
                      : kind == 2 ? "rseq" : "unknown";
-
     if (result == 0) {
         snprintf(output, sizeof(output),
-                 "%s: SUCCESS (rc=0)\nUID=%ld PID=%ld\n%s",
-                 name, (long) getuid(), (long) getpid(), seccomp);
+                 "%s: SUCCESS (rc=0)\nControl getpid: %ld (errno=%d)\nUID=%ld PID=%ld\n%s",
+                 name, baseline, baseline_errno, (long)getuid(), (long)getpid(), seccomp);
     } else {
         snprintf(output, sizeof(output),
-                 "%s: RETURNED errno=%d (%s)\nUID=%ld PID=%ld\n%s",
-                 name, saved_errno, strerror(saved_errno),
-                 (long) getuid(), (long) getpid(), seccomp);
+                 "%s: RETURNED errno=%d (%s)\nControl getpid: %ld (errno=%d)\nUID=%ld PID=%ld\n%s",
+                 name, saved_errno, strerror(saved_errno), baseline, baseline_errno,
+                 (long)getuid(), (long)getpid(), seccomp);
     }
-
     return (*env)->NewStringUTF(env, output);
 }
