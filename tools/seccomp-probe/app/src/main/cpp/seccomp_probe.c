@@ -19,7 +19,6 @@ struct robust_list_head {
 };
 
 static struct robust_list_head robust_head;
-static struct robust_list robust_first;
 static unsigned char rseq_area[32] __attribute__((aligned(32)));
 
 static void get_seccomp(char *out, size_t size) {
@@ -52,8 +51,7 @@ Java_com_w1p0nk_seccompprobe_ProbeService_runSyscall(
     if (kind == 0) {
 #ifdef SYS_set_robust_list
         memset(&robust_head, 0, sizeof(robust_head));
-        memset(&robust_first, 0, sizeof(robust_first));
-        robust_head.list = &robust_first;
+        robust_head.list = (struct robust_list *) &robust_head;
         result = syscall(SYS_set_robust_list, &robust_head, sizeof(robust_head));
 #else
         errno = ENOSYS;
