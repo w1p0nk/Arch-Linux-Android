@@ -12,5 +12,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".SetRobustListService"
+            android:exported="false"
+            android:process=":probe_set" />
+        <service
+            android:name=".GetRobustListService"
+            android:exported="false"
+            android:process=":probe_get" />
+        <service
+            android:name=".RseqService"
+            android:exported="false"
+            android:process=":probe_rseq" />
     </application>
 </manifest>
