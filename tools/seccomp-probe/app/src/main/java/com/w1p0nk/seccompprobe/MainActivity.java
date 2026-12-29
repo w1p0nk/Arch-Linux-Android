@@ -126,15 +126,15 @@ public final class MainActivity extends Activity {
             ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
             List<ApplicationExitInfo> exits =
                     am.getHistoricalProcessExitReasons(getPackageName(), 0, 20);
-            String expected = component.getPackageName() + ":" + component.getClassName();
-            String shortName = component.getClassName();
+            String processSuffix = component.getClassName().endsWith("SetRobustListService") ? ":probe_set"
+                    : component.getClassName().endsWith("GetRobustListService") ? ":probe_get"
+                    : ":probe_rseq";
             for (ApplicationExitInfo info : exits) {
                 String process = info.getProcessName();
-                if (process != null && (process.endsWith(shortName)
-                        || process.contains(shortName.substring(shortName.lastIndexOf('.') + 1)))) {
+                if (process != null && (process.endsWith(processSuffix))) {
                     return "Process=" + process
                             + "\nExit reason=" + info.getReason()
-                            + " (REASON_SIGNALED=เงินจริง, REASON_CRASH=4, REASON_CRASH_NATIVE=5)"
+                            + " (SIGNALED=2, CRASH=4, CRASH_NATIVE=5)"
                             + "\nStatus/signal=" + info.getStatus()
                             + "\nDescription=" + info.getDescription()
                             + "\nPSS=" + info.getPss() + " KB";
