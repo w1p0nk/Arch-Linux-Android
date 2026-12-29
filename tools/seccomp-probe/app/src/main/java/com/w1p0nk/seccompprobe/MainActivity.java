@@ -14,6 +14,8 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.Messenger;
 import android.os.RemoteException;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -199,10 +201,40 @@ public final class MainActivity extends Activity {
     private void bindProbe(Class<?> serviceClass, int kind, String label) {
         ProbeConnection connection = new ProbeConnection(kind, label);
         connections.add(connection);
-        Intent intent = new Intent(this, serviceClass);
+        ComponentName component = new ComponentName(this, serviceClass);
+        String serviceDetails;
+        try {
+            ServiceInfo info = getPackageManager().getServiceInfo(component, 0);
+            serviceDetails = "\\nManifest: terdaftar"
+                    + "\\nClass: " + info.name
+                    + "\\nProcess: " + info.processName
+                    + "\\nEnabled: " + info.enabled
+                    + "\\nExported: " + info.exported;
+            if (!info.enabled) {
+                states[kind] = label + ": SERVICE DISABLED" + serviceDetails;
+                connection.done = true;
+                updateOutput();
+                enableWhenFinished();
+                return;
+            }
+        } catch (PackageManager.NameNotFoundException e) {
+            states[kind] = label + ": SERVICE TIDAK TERDAFTAR DI MANIFEST"
+                    + "\\nComponent: " + component.flattenToShortString()
+                    + "\\nError: " + e;
+            connection.done = true;
+            updateOutput();
+            enableWhenFinished();
+            return;
+        }
+
+        Intent intent = new Intent();
+        intent.setComponent(component);
         connection.bound = bindService(intent, connection, BIND_AUTO_CREATE);
         if (!connection.bound) {
-            states[kind] = label + ": gagal memulai proses service.";
+            states[kind] = label + ": bindService() mengembalikan false."
+                    + serviceDetails
+                    + "\\nComponent: " + component.flattenToShortString()
+                    + "\\nPackage: " + getPackageName();
             connection.done = true;
             updateOutput();
             enableWhenFinished();
