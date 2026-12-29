@@ -1,9 +1,12 @@
 package com.w1p0nk.seccompprobe;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -62,7 +65,7 @@ public final class MainActivity extends Activity {
         @Override
         public void onServiceConnected(ComponentName name, IBinder binder) {
             if (done) return;
-            states[kind] = label + ": proses terpisah aktif; menguji syscall...";
+            states[kind] = label + ": proses terpisah aktif; menjalankan kontrol getpid lalu syscall...";
             updateOutput();
             Messenger service = new Messenger(binder);
             Message request = Message.obtain(null, ProbeService.MSG_RUN);
@@ -82,19 +85,24 @@ public final class MainActivity extends Activity {
         @Override
         public void onServiceDisconnected(ComponentName name) {
             if (!done) {
-                states[kind] = label + ": PROSES TERHENTI sebelum memberi hasil. "
-                        + "Kemungkinan SIGSYS/seccomp atau crash native.";
-                done = true;
+                states[kind] = label + ": PROSES TERHENTI. Mengambil catatan exit Android...";
                 updateOutput();
-                enableWhenFinished();
-                safeUnbind(this);
+                handler.postDelayed(() -> {
+                    if (!done) {
+                        states[kind] = label + ": PROSES TERHENTI\n" + getExitDetails(name);
+                        done = true;
+                        safeUnbind(this);
+                        updateOutput();
+                        enableWhenFinished();
+                    }
+                }, 700);
             }
         }
 
         @Override
         public void onBindingDied(ComponentName name) {
             if (!done) {
-                states[kind] = label + ": binding proses pengujian terputus.";
+                states[kind] = label + ": binding terputus\n" + getExitDetails(name);
                 done = true;
                 updateOutput();
                 enableWhenFinished();
@@ -112,6 +120,33 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private String getExitDetails(ComponentName component) {
+        if (Build.VERSION.SDK_INT < 30) return "ApplicationExitInfo memerlukan Android 11+.";
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            List<ApplicationExitInfo> exits =
+                    am.getHistoricalProcessExitReasons(getPackageName(), 0, 20);
+            String expected = component.getPackageName() + ":" + component.getClassName();
+            String shortName = component.getClassName();
+            for (ApplicationExitInfo info : exits) {
+                String process = info.getProcessName();
+                if (process != null && (process.endsWith(shortName)
+                        || process.contains(shortName.substring(shortName.lastIndexOf('.') + 1)))) {
+                    return "Process=" + process
+                            + "\nExit reason=" + info.getReason()
+                            + " (REASON_SIGNALED=เงินจริง, REASON_CRASH=4, REASON_CRASH_NATIVE=5)"
+                            + "\nStatus/signal=" + info.getStatus()
+                            + "\nDescription=" + info.getDescription()
+                            + "\nPSS=" + info.getPss() + " KB";
+                }
+            }
+            return "Android belum menyediakan ApplicationExitInfo untuk " + component.getClassName()
+                    + ". Periksa lagi setelah beberapa detik.";
+        } catch (Exception e) {
+            return "Gagal membaca ApplicationExitInfo: " + e;
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -121,7 +156,7 @@ public final class MainActivity extends Activity {
         root.setPadding(24, 24, 24, 24);
 
         TextView heading = new TextView(this);
-        heading.setText("Android seccomp syscall probe\nARM64 • isolated Android processes");
+        heading.setText("Android seccomp syscall probe v2\nARM64 • isolated Android processes");
         heading.setTextSize(20);
         heading.setPadding(0, 0, 0, 20);
         root.addView(heading);
@@ -150,6 +185,7 @@ public final class MainActivity extends Activity {
 
     private void startTests() {
         runButton.setEnabled(false);
+        connections.clear();
         states[0] = "Menunggu proses pengujian...";
         states[1] = "Menunggu proses pengujian...";
         states[2] = "Menunggu proses pengujian...";
@@ -180,7 +216,7 @@ public final class MainActivity extends Activity {
                 updateOutput();
                 enableWhenFinished();
             }
-        }, 10000);
+        }, 12000);
     }
 
     private void safeUnbind(ProbeConnection connection) {
@@ -204,8 +240,8 @@ public final class MainActivity extends Activity {
         if (output == null) return;
         output.setText(
                 "UID aplikasi: " + android.os.Process.myUid() + "\n"
-                + "Setiap syscall berjalan di proses Android terpisah.\n"
-                + "Jika satu proses terkena SIGSYS, Activity utama tetap hidup.\n\n"
+                + "Android API: " + Build.VERSION.SDK_INT + "\n"
+                + "Setiap syscall berjalan di proses terpisah. Kontrol getpid dijalankan lebih dulu.\n\n"
                 + states[0] + "\n\n"
                 + states[1] + "\n\n"
                 + states[2]);
