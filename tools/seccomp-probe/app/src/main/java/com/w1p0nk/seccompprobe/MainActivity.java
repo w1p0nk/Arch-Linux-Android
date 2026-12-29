@@ -87,6 +87,7 @@ public final class MainActivity extends Activity {
                 done = true;
                 updateOutput();
                 enableWhenFinished();
+                safeUnbind(this);
             }
         }
 
