@@ -10,8 +10,8 @@ android {
         applicationId = "com.w1p0nk.archlinuxarm64"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "0.3.2"
+        versionCode = 18
+        versionName = "0.3.3"
     }
     signingConfigs {
         create("release") {
@@ -41,6 +41,7 @@ dependencies {
     implementation("com.termux.termux-app:terminal-view:0.118.0")
     implementation("org.bouncycastle:bcprov-jdk18on:1.80")
     implementation("org.bouncycastle:bcpg-jdk18on:1.80")
+    implementation("org.bouncycastle:bcutil-jdk18on:1.80")
     implementation("org.java-websocket:Java-WebSocket:1.5.6")
     implementation("org.nanohttpd:nanohttpd:2.3.1")
 }
