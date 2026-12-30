@@ -152,7 +152,7 @@ public final class ArchTerminalActivity extends Activity {
                 File loader = new File(runtimeDir, "glibc/lib/ld-linux-aarch64.so.1");
                 File bash = new File(runtimeDir, "bin/bash");
                 File preload = new File(runtimeDir, "alr/libalr_preload.so");
-                File dlStub = new File(runtimeDir, "glibc/lib/libdl.so.2");
+                File dlStub = new File(runtimeDir, "glibc/lib64/libdl.so.2");
                 File marker = new File(runtimeDir, ".complete");
                 if (!marker.isFile() || !loader.isFile() || !bash.isFile() || !preload.isFile() || !dlStub.isFile()) {
                     extractRuntime();
@@ -279,7 +279,8 @@ public final class ArchTerminalActivity extends Activity {
     private void startShell() {
         try {
             File loader = new File(getApplicationInfo().nativeLibraryDir, "libarch_loader.so");
-            File libraries = new File(runtimeDir, "glibc/lib");
+            File libraries = new File(runtimeDir, "glibc/lib64");
+            File loaderLibraries = new File(runtimeDir, "glibc/lib");
             File preload = new File(runtimeDir, "alr/libalr_preload.so");
             File bash = new File(rootfsDir, "usr/bin/bash");
             File cwd = new File(rootfsDir, "root");
@@ -287,10 +288,12 @@ public final class ArchTerminalActivity extends Activity {
                 throw new IllegalStateException("Rootfs Arch lengkap atau runtime loader belum tersedia.");
             }
             String libpath = libraries.getAbsolutePath() + ":"
+                + loaderLibraries.getAbsolutePath() + ":"
                 + new File(rootfsDir, "usr/lib").getAbsolutePath() + ":"
                 + new File(rootfsDir, "lib").getAbsolutePath();
             Os.chmod(runtimeDir.getAbsolutePath(), 0700);
             Os.chmod(libraries.getAbsolutePath(), 0700);
+            Os.chmod(loaderLibraries.getAbsolutePath(), 0700);
             Os.chmod(preload.getAbsolutePath(), 0644);
             Os.chmod(rootfsDir.getAbsolutePath(), 0700);
             Os.chmod(bash.getAbsolutePath(), 0755);
