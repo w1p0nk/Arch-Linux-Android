@@ -91,6 +91,7 @@ public final class ArchTerminalActivity extends Activity {
         status.setText("Menyiapkan sistem Arch...");
         status.setTextColor(Color.rgb(170, 180, 195));
         status.setTextSize(12);
+        status.setTextIsSelectable(true);
         status.setPadding(14, 7, 14, 7);
         root.addView(status, new LinearLayout.LayoutParams(-1, -2));
 
@@ -220,12 +221,30 @@ public final class ArchTerminalActivity extends Activity {
                     installButton.setEnabled(true);
                     installDesktop();
                 });
-            } catch (Exception e) {
+            } catch (Throwable e) {
+                if (e instanceof VirtualMachineError) throw (VirtualMachineError) e;
+                if (e instanceof ThreadDeath) throw (ThreadDeath) e;
+
+                File report = new File(getFilesDir(), "rootfs-install-error.log");
+                java.io.StringWriter trace = new java.io.StringWriter();
+                e.printStackTrace(new java.io.PrintWriter(trace));
+                String details = trace.toString();
+                try (java.io.PrintWriter writer = new java.io.PrintWriter(
+                        new java.io.FileOutputStream(report, true))) {
+                    writer.println("\\n===== ROOTFS INSTALL FAILURE " + System.currentTimeMillis() + " =====");
+                    writer.print(details);
+                } catch (Exception ignored) {}
+
+                String visibleDetails = details.length() > 2400
+                    ? details.substring(0, 2400) : details;
                 runOnUiThread(() -> {
                     starting = false;
                     getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    progressBar.setVisibility(View.GONE);
                     progressBar.setIndeterminate(false);
-                    status.setText("Instalasi rootfs gagal: " + e.getMessage());
+                    status.setText("Instalasi rootfs gagal: " + e
+                        + "\\nLog lengkap: " + report.getAbsolutePath()
+                        + "\\n\\n" + visibleDetails);
                     installButton.setEnabled(true);
                     installButton.setText("Ulangi instalasi Arch Linux ARM64");
                 });
