@@ -100,6 +100,7 @@ jobs:
             mkdir -p "/tmp/arch-packages/$name"
             tar -xJf "/tmp/$filename" -C "/tmp/arch-packages/$name"
           done < /tmp/arch-package-list.txt
+          mkdir -p /tmp/arch-runtime/bin
           install -m 0755 /tmp/arch-packages/bash/usr/bin/bash /tmp/arch-runtime/bin/bash
           mkdir -p /tmp/arch-runtime/glibc/lib64
           find /tmp/arch-packages/readline/usr/lib -maxdepth 1 \( -name 'libreadline.so*' \) -exec cp -a -t /tmp/arch-runtime/glibc/lib64 {} +
