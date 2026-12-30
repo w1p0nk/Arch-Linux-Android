@@ -179,8 +179,6 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
       - name: Verify runtime and loader are packaged inside APK
-        env:
-          RUNTIME_SHA256: ${{ env.RUNTIME_SHA256 }}
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
