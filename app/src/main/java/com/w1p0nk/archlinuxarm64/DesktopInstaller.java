@@ -65,6 +65,10 @@ public final class DesktopInstaller {
         StringBuilder lastLines = new StringBuilder();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
              FileOutputStream log = new FileOutputStream(logFile, true)) {
+            String header = "\\n===== COMMAND START " + System.currentTimeMillis() + " =====\\n"
+                + "COMMAND=" + command + "\\n";
+            log.write(header.getBytes(StandardCharsets.UTF_8));
+            if (listener != null) listener.onLine("Memulai: " + command);
             String line;
             while ((line = reader.readLine()) != null) {
                 log.write((line + "\n").getBytes(StandardCharsets.UTF_8));
@@ -77,6 +81,11 @@ public final class DesktopInstaller {
         }
 
         int exit = process.waitFor();
+        try (FileOutputStream log = new FileOutputStream(logFile, true)) {
+            log.write(("COMMAND_EXIT_CODE=" + exit + "\\n===== COMMAND END =====\\n")
+                .getBytes(StandardCharsets.UTF_8));
+        }
+        if (listener != null) listener.onLine("Perintah selesai dengan exit code " + exit);
         if (exit != 0) {
             throw new IllegalStateException("Perintah setup desktop gagal (exit " + exit + "). "
                 + lastLines.toString());
