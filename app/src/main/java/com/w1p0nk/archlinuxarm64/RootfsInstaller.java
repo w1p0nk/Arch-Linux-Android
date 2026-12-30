@@ -31,7 +31,6 @@ import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
-import java.security.Security;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -199,7 +198,6 @@ public final class RootfsInstaller {
         if (!archive.isFile() || archive.length() == 0 || !signatureFile.isFile()) {
             throw new SecurityException("Arsip atau tanda tangan rootfs tidak lengkap.");
         }
-        if (Security.getProvider("BC") == null) Security.addProvider(new BouncyCastleProvider());
 
         PGPPublicKeyRingCollection keyRings;
         try (InputStream keyIn = PGPUtil.getDecoderStream(
@@ -232,7 +230,7 @@ public final class RootfsInstaller {
 
                 PGPPublicKey signingKey = ring.getPublicKey(pgpSignature.getKeyID());
                 if (signingKey == null) continue;
-                pgpSignature.init(new JcaPGPContentVerifierBuilderProvider().setProvider("BC"), signingKey);
+                pgpSignature.init(new JcaPGPContentVerifierBuilderProvider().setProvider(new BouncyCastleProvider()), signingKey);
 
                 try (InputStream data = new BufferedInputStream(new FileInputStream(archive))) {
                     byte[] buffer = new byte[1024 * 256];
