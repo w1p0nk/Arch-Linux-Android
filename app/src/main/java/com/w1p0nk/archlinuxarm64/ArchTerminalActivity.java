@@ -17,6 +17,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.termux.terminal.TerminalSession;
@@ -30,6 +31,7 @@ import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.RandomAccessFile;
 import java.io.InputStream;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
@@ -43,6 +45,8 @@ public final class ArchTerminalActivity extends Activity {
     private TerminalView terminalView;
     private TerminalSession session;
     private TextView status;
+    private TextView diagnosticView;
+    private ScrollView diagnosticScroll;
     private ProgressBar progressBar;
     private Button installButton;
     private Button desktopButton;
@@ -105,6 +109,17 @@ public final class ArchTerminalActivity extends Activity {
         installButton.setVisibility(View.GONE);
         installButton.setOnClickListener(v -> installRootfs());
         root.addView(installButton, new LinearLayout.LayoutParams(-1, -2));
+
+        diagnosticView = new TextView(this);
+        diagnosticView.setTextColor(Color.rgb(220, 225, 235));
+        diagnosticView.setTextSize(11);
+        diagnosticView.setTypeface(android.graphics.Typeface.MONOSPACE);
+        diagnosticView.setTextIsSelectable(true);
+        diagnosticView.setPadding(12, 12, 12, 12);
+        diagnosticScroll = new ScrollView(this);
+        diagnosticScroll.addView(diagnosticView);
+        diagnosticScroll.setVisibility(View.GONE);
+        root.addView(diagnosticScroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         terminalView = new TerminalView(this, null);
         terminalView.setVisibility(View.GONE);
@@ -282,12 +297,32 @@ public final class ArchTerminalActivity extends Activity {
                     installButton.setEnabled(true);
                     installButton.setVisibility(View.VISIBLE);
                     installButton.setText("Ulangi pemasangan XFCE desktop");
-                    installButton.setOnClickListener(v -> installDesktop());
-                    startShell();
-                    status.setText("Terminal siap; pemasangan desktop gagal: " + e.getMessage());
+                    terminalView.setVisibility(View.GONE);
+                    diagnosticScroll.setVisibility(View.VISIBLE);
+                    status.setText("PEMASANGAN XFCE GAGAL: " + e.getMessage()
+                        + "\\nLog instalasi ditampilkan di bawah. Rootfs tetap dipertahankan.");
+                    diagnosticView.setText(readDesktopInstallLog()
+                        + "\\n\\n===== DETAIL EXCEPTION =====\\n" + e);
                 });
             }
         }, "arch-xfce-installer").start();
+    }
+
+    private String readDesktopInstallLog() {
+        File logFile = new File(rootfsDir, "var/log/arch-android-desktop-install.log");
+        if (!logFile.isFile()) return "File log belum dibuat: " + logFile.getAbsolutePath();
+        try (RandomAccessFile file = new RandomAccessFile(logFile, "r")) {
+            long length = file.length();
+            long start = Math.max(0, length - 24000);
+            file.seek(start);
+            byte[] data = new byte[(int) (length - start)];
+            file.readFully(data);
+            return "LOG: " + logFile.getAbsolutePath()
+                + "\\nUkuran log: " + length + " byte; menampilkan 24 KB terakhir.\\n\\n"
+                + new String(data, java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "Gagal membaca log: " + e;
+        }
     }
 
     private static String formatBytes(long bytes) {
