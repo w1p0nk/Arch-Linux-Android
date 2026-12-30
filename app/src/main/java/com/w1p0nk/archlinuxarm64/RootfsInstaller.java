@@ -49,6 +49,10 @@ public final class RootfsInstaller {
         void onProgress(String phase, long completed, long total);
     }
 
+    private static final class InvalidRootfsSignatureException extends SecurityException {
+        InvalidRootfsSignatureException(String message) { super(message); }
+    }
+
     private static final class PendingLink {
         final Path destination;
         final Path target;
@@ -81,8 +85,10 @@ public final class RootfsInstaller {
             try {
                 verifySignature(context, archive, signature);
                 verified = true;
-            } catch (Exception invalid) {
-                archive.delete();
+            } catch (InvalidRootfsSignatureException invalid) {
+                // Keep the downloaded rootfs archive. Only discard the signature
+                // so it can be fetched again; never erase a large user download
+                // because key loading or signature parsing failed.
                 signature.delete();
             }
         }
@@ -102,9 +108,10 @@ public final class RootfsInstaller {
                     verifySignature(context, archive, signature);
                     verified = true;
                     break;
-                } catch (Exception invalidSignature) {
+                } catch (InvalidRootfsSignatureException invalidSignature) {
                     last = invalidSignature;
-                    archive.delete();
+                    // Preserve the archive for diagnosis and retry. Fetch a fresh
+                    // detached signature on the next attempt.
                     signature.delete();
                 }
             }
@@ -210,7 +217,7 @@ public final class RootfsInstaller {
                 packet = factory.nextObject();
             }
             if (!(packet instanceof PGPSignatureList)) {
-                throw new SecurityException("Format tanda tangan PGP tidak dikenal.");
+                throw new InvalidRootfsSignatureException("Format tanda tangan PGP tidak dikenal.");
             }
 
             PGPSignatureList signatures = (PGPSignatureList) packet;
@@ -235,7 +242,7 @@ public final class RootfsInstaller {
                 if (pgpSignature.verify()) return;
             }
         }
-        throw new SecurityException("Tanda tangan rootfs tidak valid atau bukan dari Arch Linux ARM.");
+        throw new InvalidRootfsSignatureException("Tanda tangan rootfs tidak valid atau bukan dari Arch Linux ARM.");
     }
 
     private static void extractThemeAsset(Context context, File staging, ProgressListener listener) throws Exception {
