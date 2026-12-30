@@ -300,9 +300,9 @@ public final class ArchTerminalActivity extends Activity {
                     terminalView.setVisibility(View.GONE);
                     diagnosticScroll.setVisibility(View.VISIBLE);
                     status.setText("PEMASANGAN XFCE GAGAL: " + e.getMessage()
-                        + "\\nLog instalasi ditampilkan di bawah. Rootfs tetap dipertahankan.");
+                        + "\nLog instalasi ditampilkan di bawah. Rootfs tetap dipertahankan.");
                     diagnosticView.setText(readDesktopInstallLog()
-                        + "\\n\\n===== DETAIL EXCEPTION =====\\n" + e);
+                        + "\n\n===== DETAIL EXCEPTION =====\n" + e);
                 });
             }
         }, "arch-xfce-installer").start();
@@ -318,7 +318,7 @@ public final class ArchTerminalActivity extends Activity {
             byte[] data = new byte[(int) (length - start)];
             file.readFully(data);
             return "LOG: " + logFile.getAbsolutePath()
-                + "\\nUkuran log: " + length + " byte; menampilkan 24 KB terakhir.\\n\\n"
+                + "\nUkuran log: " + length + " byte; menampilkan 24 KB terakhir.\n\n"
                 + new String(data, java.nio.charset.StandardCharsets.UTF_8);
         } catch (Exception e) {
             return "Gagal membaca log: " + e;
