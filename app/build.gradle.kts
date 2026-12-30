@@ -7,12 +7,24 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        // Separate package so this test build can coexist with the installed prototype.
-        applicationId = "com.w1p0nk.archlinuxarm64.next"
+        applicationId = "com.w1p0nk.archlinuxarm64"
         minSdk = 26
         targetSdk = 35
-        versionCode = 15
-        versionName = "0.3.0"
+        versionCode = 16
+        versionName = "0.3.1"
+    }
+    signingConfigs {
+        create("release") {
+            storeFile = file("release-key.jks")
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
     packaging {
         jniLibs {
