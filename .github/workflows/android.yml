@@ -10,8 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
-      GLIBC_RUNTIME_URL: https://github.com/w1p0nk/Arch-Linux-Android/releases/download/runtime-glibc-2.44/arch-apk-runtime-full.tar.gz
-      GLIBC_RUNTIME_SHA256: 802913917453902583e52ac206dee194f722abd50ffdd75e0cbd09b8edc87f03
+      GLIBC_RUNTIME_URL: https://github.com/w1p0nk/Arch-Linux-Android/releases/download/runtime-glibc-2.44-exp4/arch-apk-runtime-exp4.tar.gz
+      GLIBC_RUNTIME_SHA256: b6567a11465e7ed4f6ed88cc76fb0f95784c84da327b86657d2a5dbe15fbd5f3
       ARCH_CORE_URL: https://cdnmirror.com/archlinuxarm/aarch64/core
     steps:
       - name: Checkout
@@ -101,16 +101,17 @@ jobs:
             tar -xJf "/tmp/$filename" -C "/tmp/arch-packages/$name"
           done < /tmp/arch-package-list.txt
           install -m 0755 /tmp/arch-packages/bash/usr/bin/bash /tmp/arch-runtime/bin/bash
-          find /tmp/arch-packages/readline/usr/lib -maxdepth 1 \( -name 'libreadline.so*' \) -exec cp -a -t /tmp/arch-runtime/glibc/lib {} +
-          find /tmp/arch-packages/ncurses/usr/lib -maxdepth 1 \( -name 'libncursesw.so*' -o -name 'libtinfo.so*' \) -exec cp -a -t /tmp/arch-runtime/glibc/lib {} +
+          mkdir -p /tmp/arch-runtime/glibc/lib64
+          find /tmp/arch-packages/readline/usr/lib -maxdepth 1 \( -name 'libreadline.so*' \) -exec cp -a -t /tmp/arch-runtime/glibc/lib64 {} +
+          find /tmp/arch-packages/ncurses/usr/lib -maxdepth 1 \( -name 'libncursesw.so*' -o -name 'libtinfo.so*' \) -exec cp -a -t /tmp/arch-runtime/glibc/lib64 {} +
           test -x /tmp/arch-runtime/bin/bash
           readelf -d /tmp/arch-runtime/bin/bash | grep NEEDED
           for lib in libreadline.so.8 libncursesw.so.6 libtinfo.so.6; do
-            test -e "/tmp/arch-runtime/glibc/lib/$lib" || { echo "Missing dependency: $lib"; exit 1; }
+            test -e "/tmp/arch-runtime/glibc/lib64/$lib" || { echo "Missing dependency: $lib"; exit 1; }
           done
           mkdir -p /tmp/arch-runtime/alr
           cp app/src/main/assets/linux/libalr_preload.so /tmp/arch-runtime/alr/
-          test -e /tmp/arch-runtime/glibc/lib/libdl.so.2
+          test -e /tmp/arch-runtime/glibc/lib64/libdl.so.2
           tar -czf app/src/main/res/raw/arch_apk_runtime_full -C /tmp/arch-runtime .
           RUNTIME_SHA256="$(sha256sum app/src/main/res/raw/arch_apk_runtime_full | cut -d' ' -f1)"
           echo "RUNTIME_SHA256=$RUNTIME_SHA256" >> "$GITHUB_ENV"
@@ -155,11 +156,24 @@ jobs:
           echo "$RUNTIME_SHA256  app/src/main/res/raw/arch_apk_runtime_full" | sha256sum --check
           test -x /tmp/loader-source/bin/bash
           file /tmp/loader-source/bin/bash
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+      - name: Configure persistent release signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing GitHub secret: ANDROID_KEYSTORE_BASE64"; exit 1; }
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/release-key.jks
+          test -s app/release-key.jks
+          chmod 600 app/release-key.jks
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle --no-daemon assembleRelease
       - name: Verify runtime and loader are packaged inside APK
         run: |
-          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APK="app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
           unzip -l "$APK" | grep -F "res/raw/arch_apk_runtime_full"
           ACTUAL_SHA="$(unzip -p "$APK" res/raw/arch_apk_runtime_full | sha256sum | cut -d' ' -f1)"
@@ -172,9 +186,10 @@ jobs:
           unzip -l "$APK" | grep -F "res/raw/kali_theme"
           unzip -l "$APK" | grep -F "assets/linux/archlinuxarm-signing-key.gpg"
           unzip -p "$APK" res/raw/arch_apk_runtime_full | tar -tzf - | grep -F "alr/libalr_preload.so"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Arch-Linux-ARM64-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Arch-Linux-ARM64-release
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
