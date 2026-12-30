@@ -35,7 +35,7 @@ public final class DesktopInstaller {
                                ProgressListener listener) throws Exception {
         if (isInstalled(rootfsDir)) return;
 
-        runShell(context, runtimeDir, rootfsDir, "pacman-key --init", listener);
+        runShell(context, runtimeDir, rootfsDir, "export BASH_XTRACEFD=2; export PS4='+TRACE pid=$ line=${LINENO}: '; set -x; pacman-key --init", listener);
         runShell(context, runtimeDir, rootfsDir, "pacman-key --populate archlinuxarm", listener);
 
         StringBuilder install = new StringBuilder("pacman -Syu --noconfirm");
