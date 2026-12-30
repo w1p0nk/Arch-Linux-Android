@@ -15,9 +15,11 @@ public final class GuestRuntime {
                                          boolean fakeRoot, String user, String home,
                                          File workingDirectory, Map<String, String> extraEnvironment) {
         File loader = new File(context.getApplicationInfo().nativeLibraryDir, "libarch_loader.so");
-        File libraries = new File(runtimeDir, "glibc/lib");
+        File libraries = new File(runtimeDir, "glibc/lib64");
+        File loaderLibraries = new File(runtimeDir, "glibc/lib");
         File preload = new File(runtimeDir, "alr/libalr_preload.so");
         String libpath = libraries.getAbsolutePath() + ":"
+            + loaderLibraries.getAbsolutePath() + ":"
             + new File(rootfsDir, "usr/lib").getAbsolutePath() + ":"
             + new File(rootfsDir, "lib").getAbsolutePath();
         File executable = new File(rootfsDir, guestExecutable.startsWith("/")
