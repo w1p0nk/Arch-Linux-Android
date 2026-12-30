@@ -10,8 +10,8 @@ android {
         applicationId = "com.w1p0nk.archlinuxarm64"
         minSdk = 26
         targetSdk = 35
-        versionCode = 21
-        versionName = "0.3.6"
+        versionCode = 22
+        versionName = "0.3.7"
     }
     signingConfigs {
         create("release") {
