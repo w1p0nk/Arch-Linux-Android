@@ -49,6 +49,50 @@ jobs:
                         "DECL(int,    statx,      int, const char *, int, unsigned int, struct statx *);")
           s = s.replace("int statx(int dfd, const char *path, int f, unsigned int m, void *b)",
                         "int statx(int dfd, const char *path, int f, unsigned int m, struct statx *b)")
+          s = s.replace("#include <sys/auxv.h>",
+                        "#include <sys/auxv.h>\n#include <signal.h>")
+          diag = r'''
+          static volatile sig_atomic_t g_sigsys_reported;
+          static size_t alr_diag_num(char *out, unsigned long long value, unsigned base)
+          {
+              static const char digits[] = "0123456789abcdef";
+              char tmp[32];
+              size_t n = 0, i;
+              do { tmp[n++] = digits[value % base]; value /= base; } while (value && n < sizeof tmp);
+              for (i = 0; i < n; i++) out[i] = tmp[n - i - 1];
+              return n;
+          }
+          static void alr_sigsys_diag(int sig, siginfo_t *info, void *context)
+          {
+              char b[128];
+              size_t n = 0;
+              (void)sig; (void)context;
+              if (g_sigsys_reported) return;
+              g_sigsys_reported = 1;
+              {
+                  const char prefix[] = "ALR_SIGSYS syscall=";
+                  size_t i; for (i = 0; i < sizeof prefix - 1; i++) b[n++] = prefix[i];
+              }
+              n += alr_diag_num(b + n, (unsigned long long)(unsigned int)info->si_syscall, 10);
+              {
+                  const char middle[] = " arch=0x";
+                  size_t i; for (i = 0; i < sizeof middle - 1; i++) b[n++] = middle[i];
+              }
+              n += alr_diag_num(b + n, (unsigned long long)(unsigned int)info->si_arch, 16);
+              {
+                  const char tail[] = " call=0x";
+                  size_t i; for (i = 0; i < sizeof tail - 1; i++) b[n++] = tail[i];
+              }
+              n += alr_diag_num(b + n, (unsigned long long)(uintptr_t)info->si_call_addr, 16);
+              b[n++] = '\n';
+              (void)write(STDERR_FILENO, b, n);
+          }
+          '''
+          anchor = "__attribute__((constructor(101)))\nstatic void alr_ctor(void) { ensure_init(); }"
+          handler = diag + "\n" + "__attribute__((constructor(101)))\nstatic void alr_ctor(void)\n{\n    struct sigaction sa;\n    memset(&sa, 0, sizeof sa);\n    sa.sa_sigaction = alr_sigsys_diag;\n    sa.sa_flags = SA_SIGINFO | SA_RESTART;\n    sigemptyset(&sa.sa_mask);\n    (void)sigaction(SIGSYS, &sa, NULL);\n    ensure_init();\n}"
+          if anchor not in s: raise SystemExit("SIGSYS diagnostic insertion anchor not found")
+          s = s.replace(anchor, handler)
+          if "ALR_SIGSYS syscall=" not in s: raise SystemExit("SIGSYS diagnostic handler missing")
           open(p, "w").write(s)
           PY
           sudo apt-get update
