@@ -231,7 +231,7 @@ public final class ArchTerminalActivity extends Activity {
                 String details = trace.toString();
                 try (java.io.PrintWriter writer = new java.io.PrintWriter(
                         new java.io.FileOutputStream(report, true))) {
-                    writer.println("\\n===== ROOTFS INSTALL FAILURE " + System.currentTimeMillis() + " =====");
+                    writer.println("\n===== ROOTFS INSTALL FAILURE " + System.currentTimeMillis() + " =====");
                     writer.print(details);
                 } catch (Exception ignored) {}
 
@@ -243,8 +243,8 @@ public final class ArchTerminalActivity extends Activity {
                     progressBar.setVisibility(View.GONE);
                     progressBar.setIndeterminate(false);
                     status.setText("Instalasi rootfs gagal: " + e
-                        + "\\nLog lengkap: " + report.getAbsolutePath()
-                        + "\\n\\n" + visibleDetails);
+                        + "\nLog lengkap: " + report.getAbsolutePath()
+                        + "\n\n" + visibleDetails);
                     installButton.setEnabled(true);
                     installButton.setText("Ulangi instalasi Arch Linux ARM64");
                 });
