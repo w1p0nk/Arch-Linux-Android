@@ -186,49 +186,68 @@ jobs:
           python3 - "$APK" "$RUNTIME_SHA256" <<'PY'
           import hashlib
           import io
+          import os
           import sys
           import tarfile
           import zipfile
 
           apk_path, expected_runtime_sha = sys.argv[1:3]
-          required = [
-              "res/raw/arch_apk_runtime_full",
-              "lib/arm64-v8a/libarch_loader.so",
-              "assets/novnc/vnc.html",
-              "res/raw/kali_theme",
-              "assets/linux/archlinuxarm-signing-key.gpg",
-          ]
+          payloads = {
+              "GLIBC runtime": ("app/src/main/res/raw/arch_apk_runtime_full", expected_runtime_sha),
+              "Kali theme": ("app/src/main/res/raw/kali_theme", None),
+          }
+
           with zipfile.ZipFile(apk_path) as apk:
-              names = set(apk.namelist())
+              names = apk.namelist()
+              digests = {}
+              for name in names:
+                  try:
+                      data = apk.read(name)
+                  except Exception:
+                      continue
+                  digests.setdefault(hashlib.sha256(data).hexdigest(), []).append(name)
+
+              matched = {}
+              for label, (source_path, expected_sha) in payloads.items():
+                  with open(source_path, "rb") as source:
+                      data = source.read()
+                  source_sha = hashlib.sha256(data).hexdigest()
+                  if expected_sha and source_sha != expected_sha:
+                      raise SystemExit(label + " source SHA256 does not match build output.")
+                  matches = digests.get(source_sha, [])
+                  if not matches:
+                      print("APK does not contain the exact " + label + " payload.")
+                      print("APK resource entries:")
+                      for name in names:
+                          if name.startswith("res/") or "raw" in name.lower():
+                              print(" -", name)
+                      raise SystemExit(1)
+                  matched[label] = matches[0]
+                  print(label + " packaged as:", matches[0])
+                  print(label + " SHA256:", source_sha)
+
+              required = [
+                  "lib/arm64-v8a/libarch_loader.so",
+                  "assets/novnc/vnc.html",
+                  "assets/linux/archlinuxarm-signing-key.gpg",
+              ]
               missing = [name for name in required if name not in names]
               if missing:
-                  print("APK is missing required entries:")
-                  for name in missing:
-                      print(" -", name)
-                  print("Related APK entries:")
-                  for name in sorted(names):
-                      if any(token in name for token in ("arch_apk", "arch_loader", "novnc", "kali_theme", "signing-key")):
-                          print(" -", name)
-                  raise SystemExit(1)
+                  raise SystemExit("APK is missing required entries: " + ", ".join(missing))
 
-              runtime = apk.read("res/raw/arch_apk_runtime_full")
-              actual_runtime_sha = hashlib.sha256(runtime).hexdigest()
-              print("Packaged runtime SHA256:", actual_runtime_sha)
-              if actual_runtime_sha != expected_runtime_sha:
-                  raise SystemExit("Packaged runtime SHA256 does not match the build output.")
-
-              packaged_loader_sha = hashlib.sha256(apk.read("lib/arm64-v8a/libarch_loader.so")).hexdigest()
-              with open("app/src/main/jniLibs/arm64-v8a/libarch_loader.so", "rb") as source:
-                  source_loader_sha = hashlib.sha256(source.read()).hexdigest()
-              print("Packaged loader SHA256:", packaged_loader_sha)
-              if packaged_loader_sha != source_loader_sha:
-                  raise SystemExit("Packaged loader does not match the source loader.")
-
+              runtime = apk.read(matched["GLIBC runtime"])
               with tarfile.open(fileobj=io.BytesIO(runtime), mode="r:gz") as archive:
                   members = {member.name.lstrip("./") for member in archive.getmembers()}
                   if "alr/libalr_preload.so" not in members:
                       raise SystemExit("Runtime archive is missing alr/libalr_preload.so.")
-              print("APK contents verification: PASS")
+
+              packaged_loader_sha = hashlib.sha256(apk.read("lib/arm64-v8a/libarch_loader.so")).hexdigest()
+              with open("app/src/main/jniLibs/arm64-v8a/libarch_loader.so", "rb") as source:
+                  source_loader_sha = hashlib.sha256(source.read()).hexdigest()
+              if packaged_loader_sha != source_loader_sha:
+                  raise SystemExit("Packaged loader does not match the source loader.")
+
+              print("APK payload verification: PASS")
           PY
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
       - name: Upload APK
