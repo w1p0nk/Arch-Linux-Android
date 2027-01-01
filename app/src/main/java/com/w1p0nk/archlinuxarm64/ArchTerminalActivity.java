@@ -383,7 +383,7 @@ public final class ArchTerminalActivity extends Activity {
             terminalView.setVisibility(View.VISIBLE);
             terminalView.attachSession(session);
             terminalView.requestFocus();
-            status.setText("Arch Linux ARM64 aktif • pacman siap");
+            status.setText("Menjalankan shell Arch Linux ARM64...");
             if (DesktopInstaller.isInstalled(rootfsDir)) desktopButton.setVisibility(View.VISIBLE);
             starting = false;
             showKeyboard();
@@ -447,10 +447,26 @@ public final class ArchTerminalActivity extends Activity {
         if (!staging.renameTo(runtimeDir)) throw new IllegalStateException("Tidak bisa mengaktifkan runtime.");
     }
 
+    private synchronized void appendTerminalDiagnostic(String message) {
+        File log = new File(getFilesDir(), "terminal-session.log");
+        String line = System.currentTimeMillis() + " " + message + "\\n";
+        try (FileOutputStream out = new FileOutputStream(log, true)) {
+            out.write(line.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            android.util.Log.e("ALR-Terminal", "Gagal menulis log terminal", e);
+        }
+    }
+
     private final class SessionClient implements TerminalSessionClient {
         @Override public void onTextChanged(TerminalSession changed) { runOnUiThread(() -> terminalView.onScreenUpdated()); }
         @Override public void onTitleChanged(TerminalSession changed) {}
-        @Override public void onSessionFinished(TerminalSession finished) { runOnUiThread(() -> status.setText("Shell berhenti. Ketuk Enter untuk membuka sesi baru.")); }
+        @Override public void onSessionFinished(TerminalSession finished) {
+            int exitStatus = finished.getExitStatus();
+            String message = "SHELL_EXIT status=" + exitStatus + " pid=" + finished.getPid();
+            appendTerminalDiagnostic(message);
+            android.util.Log.e("ALR-Terminal", message);
+            runOnUiThread(() -> status.setText("Shell berhenti (exit " + exitStatus + "). Periksa log Android."));
+        }
         @Override public void onCopyTextToClipboard(TerminalSession s, String text) {
             ClipboardManager cb = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cb != null) cb.setPrimaryClip(ClipData.newPlainText("terminal", text));
@@ -466,13 +482,34 @@ public final class ArchTerminalActivity extends Activity {
         @Override public void onColorsChanged(TerminalSession s) { runOnUiThread(() -> terminalView.invalidate()); }
         @Override public void onTerminalCursorStateChange(boolean state) {}
         @Override public Integer getTerminalCursorStyle() { return null; }
-        @Override public void logError(String tag, String message) {}
-        @Override public void logWarn(String tag, String message) {}
-        @Override public void logInfo(String tag, String message) {}
-        @Override public void logDebug(String tag, String message) {}
-        @Override public void logVerbose(String tag, String message) {}
-        @Override public void logStackTraceWithMessage(String tag, String message, Exception e) {}
-        @Override public void logStackTrace(String tag, Exception e) {}
+        @Override public void logError(String tag, String message) {
+            appendTerminalDiagnostic("LOGERROR [" + tag + "] " + message);
+            android.util.Log.e("ALR-Terminal", tag + ": " + message);
+        }
+        @Override public void logWarn(String tag, String message) {
+            appendTerminalDiagnostic("LOGWARN [" + tag + "] " + message);
+            android.util.Log.w("ALR-Terminal", tag + ": " + message);
+        }
+        @Override public void logInfo(String tag, String message) {
+            appendTerminalDiagnostic("LOGINFO [" + tag + "] " + message);
+            android.util.Log.i("ALR-Terminal", tag + ": " + message);
+        }
+        @Override public void logDebug(String tag, String message) {
+            appendTerminalDiagnostic("LOGDEBUG [" + tag + "] " + message);
+            android.util.Log.d("ALR-Terminal", tag + ": " + message);
+        }
+        @Override public void logVerbose(String tag, String message) {
+            appendTerminalDiagnostic("LOGVERBOSE [" + tag + "] " + message);
+            android.util.Log.v("ALR-Terminal", tag + ": " + message);
+        }
+        @Override public void logStackTraceWithMessage(String tag, String message, Exception e) {
+            appendTerminalDiagnostic("EXCEPTION [" + tag + "] " + message + " : " + e);
+            android.util.Log.e("ALR-Terminal", tag + ": " + message, e);
+        }
+        @Override public void logStackTrace(String tag, Exception e) {
+            appendTerminalDiagnostic("EXCEPTION [" + tag + "] " + e);
+            android.util.Log.e("ALR-Terminal", tag, e);
+        }
     }
 
     private final class ViewClient implements TerminalViewClient {

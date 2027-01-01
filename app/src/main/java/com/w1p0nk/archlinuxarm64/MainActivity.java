@@ -114,22 +114,26 @@ public final class MainActivity extends Activity {
             try {
                 File marker = new File(runtimeDir, ".complete");
                 File loader = new File(runtimeDir, "glibc/lib/ld-linux-aarch64.so.1");
-                File testBinary = new File(runtimeDir, "bin/glibc_native_test");
+                File testBinary = new File(runtimeDir, "glibc/bin/glibc_native_test");
                 File bashBinary = new File(runtimeDir, "bin/bash");
+                File lsBinary = new File(runtimeDir, "bin/ls");
+                File libcapLibrary = new File(runtimeDir, "glibc/lib/libcap.so.2");
 
                 // Re-extract when an older app version left an incomplete runtime.
-                if (!marker.isFile() || !loader.isFile() || !testBinary.isFile() || !bashBinary.isFile()) {
+                if (!marker.isFile() || !loader.isFile() || !bashBinary.isFile()
+                        || !testBinary.isFile() || !lsBinary.isFile() || !libcapLibrary.isFile()) {
                     extractRuntime();
                 }
-                if (!loader.isFile() || !testBinary.isFile() || !bashBinary.isFile()) {
-                    throw new IllegalStateException("Runtime archive is missing the loader, native test executable, or Arch Bash.");
+                if (!loader.isFile() || !bashBinary.isFile() || !testBinary.isFile()
+                        || !lsBinary.isFile() || !libcapLibrary.isFile()) {
+                    throw new IllegalStateException("Runtime archive is missing the loader, Bash, native test, ls, or libcap.");
                 }
                 runOnUiThread(() -> {
                     runtimeReady = true;
                     busy = false;
                     statusView.setText("GLIBC 2.44 extracted successfully.");
                     outputView.setText("Runtime location:\n" + runtimeDir.getAbsolutePath()
-                        + "\n\nLoader: found\nNative test executable: found\n\n"
+                        + "\n\nLoader: found\nNative test executable: " + (testBinary.isFile() ? "found" : "missing") + "\n\n"
                         + "Press the button to test execution inside this Android app.");
                     testButton.setEnabled(true);
                     bashButton.setEnabled(true);
@@ -313,7 +317,10 @@ public final class MainActivity extends Activity {
             try {
                 File loader = new File(getApplicationInfo().nativeLibraryDir, "libarch_loader.so");
                 File libraries = new File(runtimeDir, "glibc/lib");
-                File binary = new File(runtimeDir, "bin/glibc_native_test");
+                File libraries64 = new File(runtimeDir, "glibc/lib64");
+                String glibcLibraryPath = libraries64.getAbsolutePath()
+                    + ":" + libraries.getAbsolutePath();
+                File binary = new File(runtimeDir, "glibc/bin/glibc_native_test");
                 File bashBinary = new File(runtimeDir, "bin/bash");
 
                 // Ensure the extracted ELF files and their parent directories are executable.
@@ -321,7 +328,9 @@ public final class MainActivity extends Activity {
                 Os.chmod(new File(runtimeDir, "glibc").getAbsolutePath(), 0700);
                 Os.chmod(libraries.getAbsolutePath(), 0700);
                 Os.chmod(new File(runtimeDir, "bin").getAbsolutePath(), 0700);
-                Os.chmod(binary.getAbsolutePath(), 0755);
+                if (!bashTest && binary.isFile()) {
+                    Os.chmod(binary.getAbsolutePath(), 0755);
+                }
                 Os.chmod(bashBinary.getAbsolutePath(), 0755);
                 log.append("NATIVE_LIBRARY_DIR=").append(getApplicationInfo().nativeLibraryDir).append((char) 10);
                 appendFileInfo(log, "RUNTIME_DIR", runtimeDir);
@@ -349,12 +358,23 @@ public final class MainActivity extends Activity {
                         "printf 'shell-file-ok\\n' > '" + shellTestPath + "'; IFS= read -r file_value < '" + shellTestPath + "'; [[ \"$file_value\" == shell-file-ok ]]; printf 'FILE_IO_TEST_OK\\n'; " +
                         "[[ -r /proc/self/status ]]; IFS= read -r proc_line < /proc/self/status; [[ -n \"$proc_line\" ]]; printf 'PROCFS_TEST_OK\\n'; " +
                         "cd \"$PWD\"; [[ -n \"$PWD\" ]]; printf 'BUILTIN_CD_TEST_OK\\n'; " +
+                        "\"$LOADER\" --library-path \"$LIB_DIR\" --inhibit-cache \"$BIN_DIR/ls\" -l \"$BIN_DIR\"; printf 'LS_OK\\n'; " +
                         "printf 'ARCH_SHELL_SUITE_OK\\n'";
-                    builder = new ProcessBuilder(loader.getAbsolutePath(), "--library-path", libraries.getAbsolutePath(),
+                    builder = new ProcessBuilder(loader.getAbsolutePath(),
+                        "--library-path", glibcLibraryPath,
+                        "--inhibit-cache",
                         bashBinary.getAbsolutePath(), "-c", shellScript);
                 } else {
-                    builder = new ProcessBuilder(loader.getAbsolutePath(), "--library-path", libraries.getAbsolutePath(), binary.getAbsolutePath());
+                    builder = new ProcessBuilder(loader.getAbsolutePath(),
+                        "--library-path", glibcLibraryPath,
+                        "--inhibit-cache",
+                        binary.getAbsolutePath());
                 }
+                builder.environment().put("GLIBC_TUNABLES", "glibc.pthread.rseq=0");
+                builder.environment().put("LD_LIBRARY_PATH", glibcLibraryPath);
+                builder.environment().put("LOADER", loader.getAbsolutePath());
+                builder.environment().put("LIB_DIR", glibcLibraryPath);
+                builder.environment().put("BIN_DIR", new File(runtimeDir, "bin").getAbsolutePath());
                 builder.directory(runtimeDir);
                 builder.redirectErrorStream(true);
                 process = builder.start();
@@ -393,8 +413,12 @@ public final class MainActivity extends Activity {
                     busy = false;
                     testButton.setEnabled(true);
                     outputView.setText(shown);
-                    if (exitCode == 0 && (bashTest ? result.contains("ARCH_SHELL_SUITE_OK") : result.contains("GLIBC_NATIVE_OK"))) {
-                        statusView.setText(bashTest ? "PASS: Arch Bash ran inside the APK process." : "PASS: GLIBC executable ran inside the APK process.");
+                    if (exitCode == 0 && (bashTest
+                            ? result.contains("ARCH_SHELL_SUITE_OK") && result.contains("LS_OK")
+                            : result.contains("NATIVE_GLIBC_TEST_OK"))) {
+                        statusView.setText(bashTest
+                            ? "PASS: Arch Bash and ls ran inside the APK process."
+                            : "PASS: GLIBC executable ran inside the APK process.");
                     } else {
                         statusView.setText("Test completed, but runtime execution needs investigation.");
                     }

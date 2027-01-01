@@ -4,15 +4,28 @@ plugins {
 
 android {
     namespace = "com.w1p0nk.archlinuxarm64"
+    buildToolsVersion = "35.0.1"
     compileSdk = 35
 
     defaultConfig {
         applicationId = "com.w1p0nk.archlinuxarm64"
         minSdk = 26
         targetSdk = 35
-        versionCode = 23
-        versionName = "0.3.8"
+        versionCode = 25
+        versionName = "0.4.0"
     }
+    flavorDimensions += "testMode"
+    productFlavors {
+        create("production") {
+            dimension = "testMode"
+        }
+        create("bashTest") {
+            dimension = "testMode"
+            applicationIdSuffix = ".bashtest"
+            versionNameSuffix = "-bash-test"
+        }
+    }
+
     signingConfigs {
         create("release") {
             storeFile = file("release-key.jks")
